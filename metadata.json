@@ -1,0 +1,6 @@
+{
+  "name": "Ana Kwayes — أنا كويس",
+  "description": "Bilingual family reassurance and urgent-help application with live family radar, smartwatch companion, and real-time Supabase sync.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

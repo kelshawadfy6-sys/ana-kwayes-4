@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #F4F7F8;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #EDF2F4;
+  --color-border-clinical: #D5E0E5;
+  --color-ink: #0F1D24;
+  --color-ink-muted: #465A65;
+
+  --color-clinical-50: #F0F6F8;
+  --color-clinical-100: #DCEAF0;
+  --color-clinical-200: #BBD4DF;
+  --color-clinical-300: #7CB9CD;
+  --color-clinical-400: #4F97B0;
+  --color-clinical-500: #32748C;
+  --color-clinical-600: #246279;
+  --color-clinical-700: #1B4D60;
+  --color-clinical-800: #143B4A;
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+    font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  html[dir="ltr"] {
+    font-family: 'Plus Jakarta Sans', 'Cairo', system-ui, -apple-system, sans-serif;
+  }
+
+  html.a11y-large {
+    font-size: 19px;
+  }
+
+  .font-mono-tabular {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes radar-sweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.radar-sweep-arm {
+  transform-origin: center;
+  animation: radar-sweep 8s linear infinite;
+}
+
+@keyframes gentle-ring {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(220, 38, 38, 0);
+  }
+}
+
+.urgent-pulse-ring {
+  animation: gentle-ring 1.6s ease-in-out infinite;
+}
