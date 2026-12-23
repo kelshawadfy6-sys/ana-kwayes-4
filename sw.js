@@ -44,9 +44,11 @@ self.addEventListener('push', (event) => {
   const options = {
     body: data.body,
     tag: data.tag,
+    silent: false,
     renotify: true,
-    requireInteraction: data.urgent,
-    vibrate: data.urgent ? [300, 150, 300, 150, 300] : [150],
+    requireInteraction: true,
+    vibrate: data.urgent ? [300, 150, 300, 150, 300] : [200, 100, 200],
+    timestamp: Date.now(),
     dir: 'auto',
     data: {
       url: data.url,

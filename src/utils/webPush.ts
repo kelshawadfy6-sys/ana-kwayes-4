@@ -317,9 +317,10 @@ export async function showNotificationViaSW(
         } = {
           body,
           tag,
+          silent: false,
           renotify: true,
-          requireInteraction: urgent,
-          vibrate: urgent ? [300, 150, 300] : [150],
+          requireInteraction: true,
+          vibrate: urgent ? [300, 150, 300, 150, 300] : [200, 100, 200],
         };
         await reg.showNotification(title, options);
         return;

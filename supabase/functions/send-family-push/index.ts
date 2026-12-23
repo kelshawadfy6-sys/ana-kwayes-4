@@ -92,16 +92,27 @@ Deno.serve(async (req) => {
 
     const staleEndpoints: string[] = [];
     let sentCount = 0;
+    let failedCount = 0;
+    const allRows = rows || [];
 
     await Promise.all(
-      (rows || []).map(async (row) => {
+      allRows.map(async (row) => {
         try {
-          await webpush.sendNotification(row.subscription, payload, {
-            TTL: isHelp ? 3600 : 600,
-            urgency: isHelp ? 'high' : 'normal',
+          const subscription =
+            typeof row.subscription === 'string'
+              ? JSON.parse(row.subscription)
+              : row.subscription;
+
+          await webpush.sendNotification(subscription, payload, {
+            TTL: isHelp ? 86400 : 3600,
+            urgency: 'high',
+            headers: {
+              Urgency: 'high',
+            },
           });
           sentCount += 1;
         } catch (err) {
+          failedCount += 1;
           const statusCode = (err as { statusCode?: number })?.statusCode;
           if (statusCode === 404 || statusCode === 410) {
             staleEndpoints.push(row.endpoint);
@@ -118,7 +129,13 @@ Deno.serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ ok: true, sent: sentCount, cleaned: staleEndpoints.length }),
+      JSON.stringify({
+        ok: true,
+        total: allRows.length,
+        sent: sentCount,
+        failed: failedCount,
+        cleaned: staleEndpoints.length,
+      }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (err) {
