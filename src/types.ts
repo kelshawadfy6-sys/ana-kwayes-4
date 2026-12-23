@@ -34,6 +34,7 @@ export type ActivityType =
   | 'help_resolved'
   | 'reminder_sent'
   | 'member_added'
+  | 'member_removed'
   | 'location_updated';
 
 export interface ActivityLogItem {

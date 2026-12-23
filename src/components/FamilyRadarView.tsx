@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   Bell,
   Check,
   Copy,
@@ -10,6 +11,7 @@ import {
   Plus,
   Radio,
   Shield,
+  Trash2,
   UserCheck,
   X,
 } from 'lucide-react';
@@ -42,6 +44,7 @@ interface FamilyRadarViewProps {
   onSendReminder: (memberId: string) => void;
   onSendAllWaitingReminders: () => void;
   onAddMember: (name: string, roleKeyOrCustom: string) => void;
+  onRemoveMember: (memberId: string) => void;
   onSyncLatestForLocate?: () => Promise<FamilyMember[]>;
 }
 
@@ -62,6 +65,7 @@ export function FamilyRadarView({
   onSendReminder,
   onSendAllWaitingReminders,
   onAddMember,
+  onRemoveMember,
   onSyncLatestForLocate,
 }: FamilyRadarViewProps) {
   const [copied, setCopied] = useState(false);
@@ -71,6 +75,34 @@ export function FamilyRadarView({
   const [selectedRadarMemberId, setSelectedRadarMemberId] = useState<string | null>(null);
   const [locatingMemberId, setLocatingMemberId] = useState<string | null>(null);
   const [locateResults, setLocateResults] = useState<Record<string, LocateLookupState>>({});
+  const [memberToRemove, setMemberToRemove] = useState<FamilyMember | null>(null);
+
+  useEffect(() => {
+    if (!memberToRemove) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMemberToRemove(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [memberToRemove]);
+
+  const handleConfirmRemoveMember = () => {
+    if (!memberToRemove) return;
+    const targetId = memberToRemove.id;
+    setMemberToRemove(null);
+    if (selectedRadarMemberId === targetId) {
+      setSelectedRadarMemberId(null);
+    }
+    setLocateResults((prev) => {
+      if (!(targetId in prev)) return prev;
+      const next = { ...prev };
+      delete next[targetId];
+      return next;
+    });
+    onRemoveMember(targetId);
+  };
 
   const handleLocateMember = async (memberId: string) => {
     setLocatingMemberId(memberId);
@@ -333,10 +365,27 @@ export function FamilyRadarView({
                   <div className="space-y-3">
                     {/* Name & Active Button */}
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <h3 className="text-lg font-extrabold text-ink truncate">
-                          {getMemberDisplayName(member, lang)}
-                        </h3>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-lg font-extrabold text-ink truncate">
+                            {getMemberDisplayName(member, lang)}
+                          </h3>
+                          <button
+                            type="button"
+                            onClick={() => setMemberToRemove(member)}
+                            disabled={members.length <= 1}
+                            title={
+                              members.length <= 1
+                                ? t.family.removeLastMemberHint
+                                : `${t.family.removeMemberBtn}: ${getMemberDisplayName(member, lang)}`
+                            }
+                            aria-label={`${t.family.removeMemberBtn}: ${getMemberDisplayName(member, lang)}`}
+                            className="inline-flex items-center gap-1 min-h-[28px] px-2 py-0.5 rounded-lg border border-border-clinical bg-surface-subtle hover:bg-red-50 hover:border-red-300 text-ink-muted hover:text-red-700 text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-surface-subtle disabled:hover:border-border-clinical disabled:hover:text-ink-muted shrink-0"
+                          >
+                            <Trash2 size={12} className="shrink-0" />
+                            <span>{t.family.removeMemberBtn}</span>
+                          </button>
+                        </div>
                         <p className="text-xs font-semibold text-ink-muted">
                           {getMemberDisplayRole(member, lang)} · {t.family.lastUpdated}:{' '}
                           <span className="tabular-nums text-ink">
@@ -729,7 +778,9 @@ export function FamilyRadarView({
                         ? 'bg-amber-500'
                         : entry.type === 'location_updated'
                           ? 'bg-clinical-600'
-                          : 'bg-emerald-600';
+                          : entry.type === 'member_removed'
+                            ? 'bg-slate-400'
+                            : 'bg-emerald-600';
                   return (
                     <li key={entry.id} className="py-3 flex items-start justify-between gap-3">
                       <div className="flex items-start gap-2.5 min-w-0">
@@ -755,6 +806,60 @@ export function FamilyRadarView({
           </div>
         </aside>
       </div>
+
+      {/* Confirm Member Removal Modal */}
+      {memberToRemove && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 backdrop-blur-[2px] p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="remove-member-dialog-title"
+          onClick={() => setMemberToRemove(null)}
+        >
+          <div
+            className="w-full max-w-md bg-surface rounded-2xl border border-border-clinical shadow-2xl p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-red-50 border border-red-200 flex items-center justify-center shrink-0">
+                <AlertTriangle size={20} className="text-red-600" />
+              </div>
+              <div className="space-y-1 min-w-0">
+                <h3
+                  id="remove-member-dialog-title"
+                  className="text-lg font-extrabold text-ink"
+                >
+                  {t.family.removeConfirmTitle}
+                </h3>
+                <p className="text-sm font-bold text-clinical-700 truncate">
+                  {getMemberDisplayName(memberToRemove, lang)} ({getMemberDisplayRole(memberToRemove, lang)})
+                </p>
+                <p className="text-xs text-ink-muted leading-relaxed">
+                  {t.family.removeConfirmDesc}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setMemberToRemove(null)}
+                className="min-h-[42px] px-4 py-2 rounded-xl border border-border-clinical bg-surface hover:bg-surface-subtle text-ink font-bold text-sm cursor-pointer transition-colors"
+              >
+                {t.family.cancel}
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmRemoveMember}
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <Trash2 size={15} />
+                <span>{t.family.removeConfirmAction}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

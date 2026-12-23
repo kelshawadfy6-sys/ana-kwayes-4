@@ -219,6 +219,18 @@ export default function App() {
     );
   }, [familyPayload.members, activeMemberId, settings.familyCode]);
 
+  // Keep persisted activeMemberId valid if the active member is removed locally or remotely
+  useEffect(() => {
+    if (
+      familyPayload.members.length > 0 &&
+      !familyPayload.members.some((m) => m.id === activeMemberId)
+    ) {
+      const fallbackId = familyPayload.members[0].id;
+      setActiveMemberId(fallbackId);
+      saveActiveMemberId(fallbackId);
+    }
+  }, [familyPayload.members, activeMemberId]);
+
   const helpMembers = useMemo(
     () => familyPayload.members.filter((m) => m.status === 'help'),
     [familyPayload.members]
@@ -665,6 +677,32 @@ export default function App() {
     });
   };
 
+  const handleRemoveMember = async (memberId: string) => {
+    const currentPayload = latestPayloadRef.current;
+    if (currentPayload.members.length <= 1) return;
+
+    const target = currentPayload.members.find((m) => m.id === memberId);
+    if (!target) return;
+
+    const remainingMembers = currentPayload.members.filter((m) => m.id !== memberId);
+    if (remainingMembers.length === 0) return;
+
+    if (memberId === activeMemberId) {
+      const nextActiveId = remainingMembers[0].id;
+      setActiveMemberId(nextActiveId);
+      saveActiveMemberId(nextActiveId);
+      setHelpConfirmOpen(false);
+    }
+
+    const nowIso = new Date().toISOString();
+    await commitPayload({
+      ...currentPayload,
+      lastUpdated: nowIso,
+      members: remainingMembers,
+      activityLog: appendActivity(target, 'member_removed', currentPayload.activityLog),
+    });
+  };
+
   const handleSaveSettings = (nextSettings: AppSettings) => {
     saveSettings(nextSettings);
     setSettings(nextSettings);
@@ -726,6 +764,7 @@ export default function App() {
             onSendReminder={handleSendReminder}
             onSendAllWaitingReminders={handleSendAllWaitingReminders}
             onAddMember={handleAddMember}
+            onRemoveMember={handleRemoveMember}
             onSyncLatestForLocate={handleSyncLatestForLocate}
           />
         )}

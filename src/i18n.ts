@@ -67,6 +67,11 @@ export interface Translations {
     membersSection: string;
     activeTag: string;
     setActiveBtn: string;
+    removeMemberBtn: string;
+    removeConfirmTitle: string;
+    removeConfirmDesc: string;
+    removeConfirmAction: string;
+    removeLastMemberHint: string;
     lastUpdated: string;
     privacyLabel: string;
     privacyAlways: string;
@@ -166,6 +171,7 @@ export interface Translations {
     help_resolved: string;
     reminder_sent: string;
     member_added: string;
+    member_removed: string;
     location_updated: string;
   };
   time: {
@@ -244,6 +250,11 @@ export const translations: Record<Language, Translations> = {
       membersSection: 'أفراد العائلة',
       activeTag: 'الحساب النشط',
       setActiveBtn: 'استخدام هذا الحساب',
+      removeMemberBtn: 'إزالة',
+      removeConfirmTitle: 'هل أنت متأكد من إزالة هذا العضو؟',
+      removeConfirmDesc: 'سيتم حذف العضو فوراً من قائمة العائلة ومزامنة الحذف مع باقي الأجهزة.',
+      removeConfirmAction: 'تأكيد الإزالة',
+      removeLastMemberHint: 'يجب أن يبقى عضو واحد على الأقل في دائرة العائلة',
       lastUpdated: 'آخر تحديث',
       privacyLabel: 'مشاركة الموقع',
       privacyAlways: 'مشاركة دائمة',
@@ -343,6 +354,7 @@ export const translations: Record<Language, Translations> = {
       help_resolved: 'تم إنهاء حالة الطوارئ والاطمئنان',
       reminder_sent: 'أرسل تذكير اطمئنان',
       member_added: 'انضم إلى دائرة العائلة',
+      member_removed: 'تمت إزالته من دائرة العائلة',
       location_updated: 'قام بتحديث موقعه الجغرافي',
     },
     time: {
@@ -419,6 +431,11 @@ export const translations: Record<Language, Translations> = {
       membersSection: 'Family Members',
       activeTag: 'Active',
       setActiveBtn: 'Switch to Profile',
+      removeMemberBtn: 'Remove',
+      removeConfirmTitle: 'Are you sure you want to remove this member?',
+      removeConfirmDesc: 'This member will be removed immediately from your family circle and synced across all devices.',
+      removeConfirmAction: 'Confirm Remove',
+      removeLastMemberHint: 'At least one member must remain in the family circle',
       lastUpdated: 'Last Updated',
       privacyLabel: 'Location Sharing',
       privacyAlways: 'Always Share',
@@ -518,6 +535,7 @@ export const translations: Record<Language, Translations> = {
       help_resolved: 'resolved the urgent alert',
       reminder_sent: 'received a check-in reminder',
       member_added: 'joined the Family Circle',
+      member_removed: 'was removed from the Family Circle',
       location_updated: 'updated GPS location',
     },
     time: {
