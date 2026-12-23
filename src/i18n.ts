@@ -18,6 +18,24 @@ export interface Translations {
     syncing: string;
     syncError: string;
   };
+  onboarding: {
+    title: string;
+    subtitle: string;
+    codeLabel: string;
+    codePlaceholder: string;
+    joinBtn: string;
+    orLabel: string;
+    createBtn: string;
+    createHint: string;
+    emptyError: string;
+    settingsBtn: string;
+  };
+  empty: {
+    title: string;
+    subtitle: string;
+    addFirstBtn: string;
+    familyHint: string;
+  };
   status: {
     ok: string;
     waiting: string;
@@ -201,6 +219,24 @@ export const translations: Record<Language, Translations> = {
       syncing: 'جاري المزامنة...',
       syncError: 'خطأ في المزامنة (وضع محلي)',
     },
+    onboarding: {
+      title: 'أهلاً بك في أنا كويس',
+      subtitle: 'أدخل كود عائلتك للانضمام إليها أو أنشئ كوداً جديداً قبل عرض أو جلب أي بيانات.',
+      codeLabel: 'كود العائلة (Family Code)',
+      codePlaceholder: 'مثال: AK-7429',
+      joinBtn: 'الدخول إلى العائلة',
+      orLabel: 'أو',
+      createBtn: 'إنشاء كود عائلة جديد',
+      createHint: 'سيتم توليد كود خاص بك يمكنك مشاركته مع أفراد عائلتك.',
+      emptyError: 'يرجى إدخال كود العائلة أولاً.',
+      settingsBtn: 'إعدادات المزامنة وSupabase',
+    },
+    empty: {
+      title: 'لا يوجد أعضاء في هذه العائلة بعد',
+      subtitle: 'أضف أول فرد من أفراد العائلة للبدء في الطمأنينة ومتابعة الحالة.',
+      addFirstBtn: 'إضافة أول عضو',
+      familyHint: 'استخدم النموذج بالأعلى لإضافة أفراد عائلتك ومشاركة كود العائلة معهم.',
+    },
     status: {
       ok: 'بخير ومطمئن',
       waiting: 'في انتظار الاطمئنان',
@@ -381,6 +417,24 @@ export const translations: Record<Language, Translations> = {
       localMode: 'Local Mode / Offline',
       syncing: 'Syncing...',
       syncError: 'Sync Error (Local Fallback)',
+    },
+    onboarding: {
+      title: 'Welcome to Ana Kwayes',
+      subtitle: 'Enter your family code to join or create a new code before viewing or fetching any data.',
+      codeLabel: 'Family Code',
+      codePlaceholder: 'e.g. AK-7429',
+      joinBtn: 'Join Family Circle',
+      orLabel: 'or',
+      createBtn: 'Create New Family Code',
+      createHint: 'A unique code will be generated for you to share with your family.',
+      emptyError: 'Please enter a family code first.',
+      settingsBtn: 'Sync & Supabase Settings',
+    },
+    empty: {
+      title: 'No family members yet',
+      subtitle: 'Add your first family member to start check-ins and live reassurance.',
+      addFirstBtn: 'Add First Member',
+      familyHint: 'Use the form above to add family members and share your family code.',
     },
     status: {
       ok: 'OK & Safe',

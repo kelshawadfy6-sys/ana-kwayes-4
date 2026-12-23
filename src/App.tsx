@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Volume2, X } from 'lucide-react';
+import { FamilyCodeGate } from './components/FamilyCodeGate';
 import { FamilyRadarView } from './components/FamilyRadarView';
 import { MobileAppView } from './components/MobileAppView';
 import { SettingsModal } from './components/SettingsModal';
@@ -21,7 +22,7 @@ import type {
   SyncState,
 } from './types';
 import {
-  createInitialFamilyPayload,
+  createEmptyFamilyPayload,
   createSupabaseClientSafe,
   fetchFamilyStatusFromSupabase,
   getDataStorageKey,
@@ -59,9 +60,10 @@ export default function App() {
   );
   const [activeMemberId, setActiveMemberId] = useState<string>(() => loadActiveMemberId());
 
-  const [syncState, setSyncState] = useState<SyncState>(() =>
-    loadSettings().supabaseKey ? 'syncing' : 'local'
-  );
+  const [syncState, setSyncState] = useState<SyncState>(() => {
+    const initial = loadSettings();
+    return initial.familyCode && initial.supabaseKey ? 'syncing' : 'local';
+  });
   const [syncErrorDetail, setSyncErrorDetail] = useState<string | null>(null);
 
   const [helpConfirmOpen, setHelpConfirmOpen] = useState<boolean>(false);
@@ -210,14 +212,14 @@ export default function App() {
     }
   }, []);
 
-  // Ensure activeMemberId always resolves to a valid member
-  const activeMember = useMemo(() => {
+  // Ensure activeMember resolves to a valid member, or null when family circle is empty
+  const activeMember = useMemo<FamilyMember | null>(() => {
     return (
       familyPayload.members.find((m) => m.id === activeMemberId) ||
       familyPayload.members[0] ||
-      createInitialFamilyPayload(settings.familyCode).members[0]
+      null
     );
-  }, [familyPayload.members, activeMemberId, settings.familyCode]);
+  }, [familyPayload.members, activeMemberId]);
 
   // Keep persisted activeMemberId valid if the active member is removed locally or remotely
   useEffect(() => {
@@ -276,7 +278,20 @@ export default function App() {
     const initConnection = async () => {
       await cleanupRealtime();
 
-      const localData = loadLocalFamilyPayload(settings.familyCode);
+      const trimmedCode = settings.familyCode.trim().toUpperCase();
+      if (!trimmedCode) {
+        supabaseClientRef.current = null;
+        if (isMounted) {
+          const empty = createEmptyFamilyPayload('');
+          latestPayloadRef.current = empty;
+          setFamilyPayload(empty);
+          setSyncState('local');
+          setSyncErrorDetail(null);
+        }
+        return;
+      }
+
+      const localData = loadLocalFamilyPayload(trimmedCode);
       if (isMounted) {
         latestPayloadRef.current = localData;
         setFamilyPayload(localData);
@@ -308,10 +323,10 @@ export default function App() {
 
       supabaseClientRef.current = client;
 
-      // 1. Fetch initial state for current family_code (silent hydration — no alerts on load)
+      // 1. Fetch initial state for user-chosen family_code (silent hydration — no alerts on load)
       const { payload: remotePayload, error } = await fetchFamilyStatusFromSupabase(
         client,
-        settings.familyCode
+        trimmedCode
       );
 
       if (!isMounted) return;
@@ -325,21 +340,14 @@ export default function App() {
         saveLocalFamilyPayload(remotePayload);
         setSyncState('connected');
       } else {
-        // Seed remote row if none exists yet for this family code
-        const seedRes = await upsertFamilyStatusToSupabase(client, localData);
-        if (!isMounted) return;
-        if (seedRes.ok) {
-          setSyncState('connected');
-        } else {
-          setSyncState('error');
-          setSyncErrorDetail(seedRes.error);
-        }
+        // No remote row yet for this family code — stay empty until the user adds a member
+        setSyncState('connected');
       }
 
       // 2. Subscribe to Supabase Realtime postgres_changes
       const channel = subscribeToFamilyStatus(
         client,
-        settings.familyCode,
+        trimmedCode,
         (incomingPayload) => {
           if (!isMounted) return;
           handleRemotePayloadUpdate(incomingPayload);
@@ -369,7 +377,9 @@ export default function App() {
 
   // Same-browser cross-tab localStorage sync (triggers alerts on remote tab updates too)
   useEffect(() => {
-    const key = getDataStorageKey(settings.familyCode);
+    const trimmedCode = settings.familyCode.trim().toUpperCase();
+    if (!trimmedCode) return;
+    const key = getDataStorageKey(trimmedCode);
     const onStorage = (e: StorageEvent) => {
       if (e.key === key && e.newValue) {
         try {
@@ -407,6 +417,7 @@ export default function App() {
 
   // Immediate urgent help dispatch when user confirms "Request Now"
   const handleConfirmHelpNow = useCallback(async () => {
+    if (!activeMember) return;
     setHelpConfirmOpen(false);
     const nowIso = new Date().toISOString();
 
@@ -459,6 +470,7 @@ export default function App() {
 
   // Single-tap "I'm OK"
   const handleImOk = async () => {
+    if (!activeMember) return;
     setHelpConfirmOpen(false);
     const nowIso = new Date().toISOString();
 
@@ -542,6 +554,7 @@ export default function App() {
   };
 
   const handleRefreshLocation = async () => {
+    if (!activeMember) return;
     setIsLocating(true);
     const coords = await getCurrentPositionSafe();
     setIsLocating(false);
@@ -669,6 +682,11 @@ export default function App() {
       reminderPending: false,
     };
 
+    if (familyPayload.members.length === 0) {
+      setActiveMemberId(newMember.id);
+      saveActiveMemberId(newMember.id);
+    }
+
     await commitPayload({
       ...familyPayload,
       lastUpdated: nowIso,
@@ -704,9 +722,28 @@ export default function App() {
   };
 
   const handleSaveSettings = (nextSettings: AppSettings) => {
+    const normalized: AppSettings = {
+      ...nextSettings,
+      familyCode: nextSettings.familyCode.trim().toUpperCase(),
+    };
+    saveSettings(normalized);
+    setSettings(normalized);
+  };
+
+  const handleConfirmFamilyCode = (code: string) => {
+    const normalized = code.trim().toUpperCase();
+    if (!normalized) return;
+    const nextSettings: AppSettings = {
+      ...settings,
+      familyCode: normalized,
+    };
     saveSettings(nextSettings);
     setSettings(nextSettings);
+    setActiveMemberId('');
+    saveActiveMemberId('');
   };
+
+  const hasFamilyCode = Boolean(settings.familyCode.trim());
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
@@ -722,68 +759,82 @@ export default function App() {
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      <UrgentAlertBanner
-        helpMembers={helpMembers}
-        lang={lang}
-        t={t}
-        onResolveHelp={handleResolveHelp}
-      />
+      {hasFamilyCode && (
+        <UrgentAlertBanner
+          helpMembers={helpMembers}
+          lang={lang}
+          t={t}
+          onResolveHelp={handleResolveHelp}
+        />
+      )}
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {activeTab === 'mobile' && (
-          <MobileAppView
+        {!hasFamilyCode ? (
+          <FamilyCodeGate
             t={t}
             lang={lang}
-            members={familyPayload.members}
-            activeMember={activeMember}
-            activityLog={familyPayload.activityLog}
-            helpConfirmOpen={helpConfirmOpen}
-            checkInFeedback={checkInFeedback}
-            isLocating={isLocating}
-            onSelectActiveMember={handleSelectActiveMember}
-            onImOk={handleImOk}
-            onOpenHelpConfirm={handleOpenHelpConfirm}
-            onConfirmHelpNow={handleConfirmHelpNow}
-            onCancelHelpConfirm={handleCancelHelpConfirm}
-            onResolveHelp={handleResolveHelp}
-            onRefreshLocation={handleRefreshLocation}
-            onOpenFamilyTab={() => setActiveTab('family')}
+            onConfirmCode={handleConfirmFamilyCode}
+            onOpenSettings={() => setSettingsOpen(true)}
           />
-        )}
+        ) : (
+          <>
+            {activeTab === 'mobile' && (
+              <MobileAppView
+                t={t}
+                lang={lang}
+                members={familyPayload.members}
+                activeMember={activeMember}
+                activityLog={familyPayload.activityLog}
+                helpConfirmOpen={helpConfirmOpen}
+                checkInFeedback={checkInFeedback}
+                isLocating={isLocating}
+                onSelectActiveMember={handleSelectActiveMember}
+                onImOk={handleImOk}
+                onOpenHelpConfirm={handleOpenHelpConfirm}
+                onConfirmHelpNow={handleConfirmHelpNow}
+                onCancelHelpConfirm={handleCancelHelpConfirm}
+                onResolveHelp={handleResolveHelp}
+                onRefreshLocation={handleRefreshLocation}
+                onOpenFamilyTab={() => setActiveTab('family')}
+              />
+            )}
 
-        {activeTab === 'family' && (
-          <FamilyRadarView
-            t={t}
-            lang={lang}
-            familyCode={settings.familyCode}
-            members={familyPayload.members}
-            activeMemberId={activeMember.id}
-            activityLog={familyPayload.activityLog}
-            onSelectActiveMember={handleSelectActiveMember}
-            onTogglePrivacy={handleTogglePrivacy}
-            onSendReminder={handleSendReminder}
-            onSendAllWaitingReminders={handleSendAllWaitingReminders}
-            onAddMember={handleAddMember}
-            onRemoveMember={handleRemoveMember}
-            onSyncLatestForLocate={handleSyncLatestForLocate}
-          />
-        )}
+            {activeTab === 'family' && (
+              <FamilyRadarView
+                t={t}
+                lang={lang}
+                familyCode={settings.familyCode}
+                members={familyPayload.members}
+                activeMemberId={activeMember?.id || ''}
+                activityLog={familyPayload.activityLog}
+                onSelectActiveMember={handleSelectActiveMember}
+                onTogglePrivacy={handleTogglePrivacy}
+                onSendReminder={handleSendReminder}
+                onSendAllWaitingReminders={handleSendAllWaitingReminders}
+                onAddMember={handleAddMember}
+                onRemoveMember={handleRemoveMember}
+                onSyncLatestForLocate={handleSyncLatestForLocate}
+              />
+            )}
 
-        {activeTab === 'watch' && (
-          <SmartWatchView
-            t={t}
-            lang={lang}
-            members={familyPayload.members}
-            activeMember={activeMember}
-            helpConfirmOpen={helpConfirmOpen}
-            checkInFeedback={checkInFeedback}
-            onSelectActiveMember={handleSelectActiveMember}
-            onImOk={handleImOk}
-            onOpenHelpConfirm={handleOpenHelpConfirm}
-            onConfirmHelpNow={handleConfirmHelpNow}
-            onCancelHelpConfirm={handleCancelHelpConfirm}
-            onResolveHelp={handleResolveHelp}
-          />
+            {activeTab === 'watch' && (
+              <SmartWatchView
+                t={t}
+                lang={lang}
+                members={familyPayload.members}
+                activeMember={activeMember}
+                helpConfirmOpen={helpConfirmOpen}
+                checkInFeedback={checkInFeedback}
+                onSelectActiveMember={handleSelectActiveMember}
+                onImOk={handleImOk}
+                onOpenHelpConfirm={handleOpenHelpConfirm}
+                onConfirmHelpNow={handleConfirmHelpNow}
+                onCancelHelpConfirm={handleCancelHelpConfirm}
+                onResolveHelp={handleResolveHelp}
+                onOpenFamilyTab={() => setActiveTab('family')}
+              />
+            )}
+          </>
         )}
       </main>
 

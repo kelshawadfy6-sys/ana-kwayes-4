@@ -31,7 +31,7 @@ interface MobileAppViewProps {
   t: Translations;
   lang: Language;
   members: FamilyMember[];
-  activeMember: FamilyMember;
+  activeMember: FamilyMember | null;
   activityLog: ActivityLogItem[];
   helpConfirmOpen: boolean;
   checkInFeedback: boolean;
@@ -64,6 +64,25 @@ export function MobileAppView({
   onRefreshLocation,
   onOpenFamilyTab,
 }: MobileAppViewProps) {
+  if (!activeMember) {
+    return (
+      <section className="max-w-lg mx-auto bg-surface rounded-2xl border border-border-clinical p-8 shadow-sm text-center space-y-4">
+        <div className="w-14 h-14 mx-auto rounded-2xl bg-clinical-50 border border-clinical-200 text-clinical-700 flex items-center justify-center">
+          <Users size={28} />
+        </div>
+        <h1 className="text-xl font-extrabold text-ink">{t.empty.title}</h1>
+        <p className="text-sm text-ink-muted leading-relaxed">{t.empty.subtitle}</p>
+        <button
+          type="button"
+          onClick={onOpenFamilyTab}
+          className="min-h-[46px] px-5 py-2.5 rounded-xl bg-clinical-600 hover:bg-clinical-700 text-white font-bold text-sm cursor-pointer transition-colors"
+        >
+          {t.empty.addFirstBtn}
+        </button>
+      </section>
+    );
+  }
+
   const locationVisible = canViewMemberLocation(activeMember);
   const mapsUrl = locationVisible ? buildGoogleMapsUrl(activeMember.location) : null;
 

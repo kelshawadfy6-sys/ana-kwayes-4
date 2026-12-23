@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import type { AppSettings, SyncState, Translations } from '../types';
-import { DEFAULT_FAMILY_CODE, DEFAULT_SUPABASE_URL } from '../utils/familySync';
+import { DEFAULT_SUPABASE_URL, generateFamilyCode } from '../utils/familySync';
 import {
   getNotificationPermissionSafe,
   playHelpAlert,
@@ -55,7 +55,7 @@ export function SettingsModal({
     if (isOpen) {
       setSupabaseUrl(settings.supabaseUrl || DEFAULT_SUPABASE_URL);
       setSupabaseKey(settings.supabaseKey || '');
-      setFamilyCode(settings.familyCode || DEFAULT_FAMILY_CODE);
+      setFamilyCode(settings.familyCode || '');
       setNotifPermission(getNotificationPermissionSafe());
     }
     return () => {
@@ -106,7 +106,7 @@ export function SettingsModal({
     onSave({
       supabaseUrl: supabaseUrl.trim() || DEFAULT_SUPABASE_URL,
       supabaseKey: supabaseKey.trim(),
-      familyCode: (familyCode.trim() || DEFAULT_FAMILY_CODE).toUpperCase(),
+      familyCode: familyCode.trim().toUpperCase(),
     });
     onClose();
   };
@@ -116,7 +116,7 @@ export function SettingsModal({
     onSave({
       supabaseUrl: supabaseUrl.trim() || DEFAULT_SUPABASE_URL,
       supabaseKey: '',
-      familyCode: (familyCode.trim() || DEFAULT_FAMILY_CODE).toUpperCase(),
+      familyCode: familyCode.trim().toUpperCase(),
     });
     onClose();
   };
@@ -230,14 +230,24 @@ export function SettingsModal({
             <label htmlFor="family-code" className="block text-sm font-bold text-ink">
               {t.settings.familyCodeLabel}
             </label>
-            <input
-              id="family-code"
-              type="text"
-              dir="ltr"
-              value={familyCode}
-              onChange={(e) => setFamilyCode(e.target.value.toUpperCase())}
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-border-clinical bg-surface font-mono-tabular text-base font-bold tracking-wider text-ink focus:outline-none focus:ring-2 focus:ring-clinical-600"
-            />
+            <div className="flex items-center gap-2">
+              <input
+                id="family-code"
+                type="text"
+                dir="ltr"
+                value={familyCode}
+                onChange={(e) => setFamilyCode(e.target.value.toUpperCase())}
+                placeholder={t.onboarding.codePlaceholder}
+                className="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl border border-border-clinical bg-surface font-mono-tabular text-base font-bold tracking-wider text-ink focus:outline-none focus:ring-2 focus:ring-clinical-600"
+              />
+              <button
+                type="button"
+                onClick={() => setFamilyCode(generateFamilyCode())}
+                className="min-h-[44px] px-3.5 py-2 rounded-xl border border-clinical-300 bg-clinical-50 hover:bg-clinical-100 text-clinical-800 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors"
+              >
+                {t.onboarding.createBtn}
+              </button>
+            </div>
           </div>
 
           {/* Sound Alerts & Browser Notifications Section */}

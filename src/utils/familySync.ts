@@ -6,120 +6,28 @@ import type {
 } from '../types';
 
 export const DEFAULT_SUPABASE_URL = 'https://cxyarnaxdcvcpzhqanip.supabase.co';
-export const DEFAULT_FAMILY_CODE = 'KW-4829';
 
 const SETTINGS_STORAGE_KEY = 'ana_kwayes_settings_v1';
 const DATA_STORAGE_PREFIX = 'ana_kwayes_family_data_v1_';
 const ACTIVE_MEMBER_STORAGE_KEY = 'ana_kwayes_active_member_v1';
 const PREFS_STORAGE_KEY = 'ana_kwayes_ui_prefs_v1';
 
-export function createInitialFamilyPayload(familyCode: string): FamilyPayload {
-  const now = Date.now();
-  const minsAgo = (m: number) => new Date(now - m * 60_000).toISOString();
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+export function generateFamilyCode(): string {
+  let suffix = '';
+  for (let i = 0; i < 4; i++) {
+    suffix += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+  }
+  return `AK-${suffix}`;
+}
+
+export function createEmptyFamilyPayload(familyCode: string): FamilyPayload {
   return {
-    familyCode,
-    lastUpdated: new Date(now).toISOString(),
-    members: [
-      {
-        id: 'member_grandma',
-        name: 'Grandma Fatma',
-        nameAr: 'الجدة فاطمة',
-        role: 'Grandmother',
-        roleAr: 'الجدة',
-        status: 'ok',
-        lastCheckIn: minsAgo(14),
-        privacy: 'always',
-        locationSharingEnabled: true,
-        location: {
-          lat: 30.0444,
-          lng: 31.2357,
-          accuracy: 18,
-          updatedAt: minsAgo(14),
-        },
-        reminderPending: false,
-      },
-      {
-        id: 'member_father',
-        name: 'Ahmed Hassan',
-        nameAr: 'الأب أحمد',
-        role: 'Father',
-        roleAr: 'الأب',
-        status: 'ok',
-        lastCheckIn: minsAgo(42),
-        privacy: 'always',
-        locationSharingEnabled: true,
-        location: {
-          lat: 30.0561,
-          lng: 31.2482,
-          accuracy: 25,
-          updatedAt: minsAgo(42),
-        },
-        reminderPending: false,
-      },
-      {
-        id: 'member_mother',
-        name: 'Nadia Samir',
-        nameAr: 'الأم نادية',
-        role: 'Mother',
-        roleAr: 'الأم',
-        status: 'waiting',
-        lastCheckIn: minsAgo(235),
-        privacy: 'emergency',
-        locationSharingEnabled: false,
-        location: {
-          lat: 30.0332,
-          lng: 31.2215,
-          accuracy: 30,
-          updatedAt: minsAgo(235),
-        },
-        reminderPending: false,
-      },
-      {
-        id: 'member_son',
-        name: 'Karim Ahmed',
-        nameAr: 'الابن كريم',
-        role: 'Son',
-        roleAr: 'الابن',
-        status: 'ok',
-        lastCheckIn: minsAgo(8),
-        privacy: 'always',
-        locationSharingEnabled: true,
-        location: {
-          lat: 30.0628,
-          lng: 31.2194,
-          accuracy: 15,
-          updatedAt: minsAgo(8),
-        },
-        reminderPending: false,
-      },
-    ],
-    activityLog: [
-      {
-        id: 'act_seed_1',
-        memberId: 'member_son',
-        memberName: 'Karim Ahmed',
-        memberNameAr: 'الابن كريم',
-        type: 'checkin_ok',
-        timestamp: minsAgo(8),
-      },
-      {
-        id: 'act_seed_2',
-        memberId: 'member_grandma',
-        memberName: 'Grandma Fatma',
-        memberNameAr: 'الجدة فاطمة',
-        type: 'checkin_ok',
-        timestamp: minsAgo(14),
-      },
-      {
-        id: 'act_seed_3',
-        memberId: 'member_father',
-        memberName: 'Ahmed Hassan',
-        memberNameAr: 'الأب أحمد',
-        type: 'checkin_ok',
-        timestamp: minsAgo(42),
-      },
-    ],
+    familyCode: familyCode.trim().toUpperCase(),
+    lastUpdated: new Date().toISOString(),
+    members: [],
+    activityLog: [],
   };
 }
 
@@ -131,7 +39,7 @@ export function loadSettings(): AppSettings {
       return {
         supabaseUrl: (parsed.supabaseUrl || DEFAULT_SUPABASE_URL).trim(),
         supabaseKey: (parsed.supabaseKey || '').trim(),
-        familyCode: (parsed.familyCode || DEFAULT_FAMILY_CODE).trim().toUpperCase(),
+        familyCode: (parsed.familyCode || '').trim().toUpperCase(),
       };
     }
   } catch {
@@ -140,7 +48,7 @@ export function loadSettings(): AppSettings {
   return {
     supabaseUrl: DEFAULT_SUPABASE_URL,
     supabaseKey: '',
-    familyCode: DEFAULT_FAMILY_CODE,
+    familyCode: '',
   };
 }
 
@@ -157,12 +65,15 @@ export function getDataStorageKey(familyCode: string): string {
 }
 
 export function loadLocalFamilyPayload(familyCode: string): FamilyPayload {
-  const code = familyCode.trim().toUpperCase() || DEFAULT_FAMILY_CODE;
+  const code = familyCode.trim().toUpperCase();
+  if (!code) {
+    return createEmptyFamilyPayload('');
+  }
   try {
     const raw = localStorage.getItem(getDataStorageKey(code));
     if (raw) {
       const parsed = JSON.parse(raw) as FamilyPayload;
-      if (parsed && Array.isArray(parsed.members) && parsed.members.length > 0) {
+      if (parsed && Array.isArray(parsed.members)) {
         return {
           ...parsed,
           familyCode: code,
@@ -178,16 +89,16 @@ export function loadLocalFamilyPayload(familyCode: string): FamilyPayload {
       }
     }
   } catch {
-    // Fall back to default
+    // Fall back to empty payload
   }
-  const initial = createInitialFamilyPayload(code);
-  saveLocalFamilyPayload(initial);
-  return initial;
+  return createEmptyFamilyPayload(code);
 }
 
 export function saveLocalFamilyPayload(payload: FamilyPayload): void {
+  const code = payload.familyCode.trim().toUpperCase();
+  if (!code) return;
   try {
-    localStorage.setItem(getDataStorageKey(payload.familyCode), JSON.stringify(payload));
+    localStorage.setItem(getDataStorageKey(code), JSON.stringify({ ...payload, familyCode: code }));
   } catch {
     // Ignore storage errors
   }
@@ -195,9 +106,9 @@ export function saveLocalFamilyPayload(payload: FamilyPayload): void {
 
 export function loadActiveMemberId(): string {
   try {
-    return localStorage.getItem(ACTIVE_MEMBER_STORAGE_KEY) || 'member_grandma';
+    return localStorage.getItem(ACTIVE_MEMBER_STORAGE_KEY) || '';
   } catch {
-    return 'member_grandma';
+    return '';
   }
 }
 
@@ -271,11 +182,15 @@ export async function fetchFamilyStatusFromSupabase(
   client: SupabaseClientLike,
   familyCode: string
 ): Promise<{ payload: FamilyPayload | null; error: string | null }> {
+  const code = familyCode.trim().toUpperCase();
+  if (!code) {
+    return { payload: null, error: null };
+  }
   try {
     const { data, error } = await client
       .from('family_status')
       .select('payload, updated_at')
-      .eq('family_code', familyCode)
+      .eq('family_code', code)
       .maybeSingle();
 
     if (error) {
@@ -297,11 +212,15 @@ export async function upsertFamilyStatusToSupabase(
   client: SupabaseClientLike,
   payload: FamilyPayload
 ): Promise<{ ok: boolean; error: string | null }> {
+  const code = payload.familyCode.trim().toUpperCase();
+  if (!code) {
+    return { ok: false, error: 'Missing family code.' };
+  }
   try {
     const { error } = await client.from('family_status').upsert(
       {
-        family_code: payload.familyCode,
-        payload,
+        family_code: code,
+        payload: { ...payload, familyCode: code },
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'family_code' }

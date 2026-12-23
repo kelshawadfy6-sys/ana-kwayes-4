@@ -69,7 +69,7 @@ export function FamilyRadarView({
   onSyncLatestForLocate,
 }: FamilyRadarViewProps) {
   const [copied, setCopied] = useState(false);
-  const [showAddForm, setShowAddForm] = useState(false);
+  const [showAddForm, setShowAddForm] = useState(() => members.length === 0);
   const [newName, setNewName] = useState('');
   const [newRole, setNewRole] = useState<string>('mother');
   const [selectedRadarMemberId, setSelectedRadarMemberId] = useState<string | null>(null);
@@ -343,6 +343,13 @@ export function FamilyRadarView({
         {/* Family Member Cards */}
         <section className="xl:col-span-7 space-y-4">
           <h2 className="text-lg font-extrabold text-ink">{t.family.membersSection}</h2>
+
+          {members.length === 0 && (
+            <div className="bg-surface rounded-2xl border border-dashed border-border-clinical p-8 text-center space-y-2">
+              <p className="text-base font-extrabold text-ink">{t.empty.title}</p>
+              <p className="text-sm text-ink-muted">{t.empty.familyHint}</p>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {members.map((member) => {
