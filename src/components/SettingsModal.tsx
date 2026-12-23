@@ -54,7 +54,6 @@ export function SettingsModal({
   const [supabaseUrl, setSupabaseUrl] = useState(settings.supabaseUrl);
   const [supabaseKey, setSupabaseKey] = useState(settings.supabaseKey);
   const [familyCode, setFamilyCode] = useState(settings.familyCode);
-  const [vapidPublicKey, setVapidPublicKey] = useState(settings.vapidPublicKey || '');
   const [pushFunctionName, setPushFunctionName] = useState(
     settings.pushFunctionName || DEFAULT_PUSH_FUNCTION_NAME
   );
@@ -66,7 +65,6 @@ export function SettingsModal({
       setSupabaseUrl(settings.supabaseUrl || DEFAULT_SUPABASE_URL);
       setSupabaseKey(settings.supabaseKey || '');
       setFamilyCode(settings.familyCode || '');
-      setVapidPublicKey(settings.vapidPublicKey || '');
       setPushFunctionName(settings.pushFunctionName || DEFAULT_PUSH_FUNCTION_NAME);
     }
     return () => {
@@ -119,7 +117,6 @@ export function SettingsModal({
       supabaseUrl: supabaseUrl.trim() || DEFAULT_SUPABASE_URL,
       supabaseKey: supabaseKey.trim(),
       familyCode: familyCode.trim().toUpperCase(),
-      vapidPublicKey: vapidPublicKey.trim(),
       pushFunctionName: pushFunctionName.trim() || DEFAULT_PUSH_FUNCTION_NAME,
     });
     onClose();
@@ -131,7 +128,6 @@ export function SettingsModal({
       supabaseUrl: supabaseUrl.trim() || DEFAULT_SUPABASE_URL,
       supabaseKey: '',
       familyCode: familyCode.trim().toUpperCase(),
-      vapidPublicKey: vapidPublicKey.trim(),
       pushFunctionName: pushFunctionName.trim() || DEFAULT_PUSH_FUNCTION_NAME,
     });
     onClose();
@@ -338,38 +334,20 @@ export function SettingsModal({
 
             <p className="text-xs text-ink-muted font-medium">{notifStatusLabel}</p>
 
-            {/* VAPID Public Key & Push Function Name */}
-            <div className="space-y-3 pt-3 border-t border-border-clinical/60">
-              <div className="space-y-1">
-                <label htmlFor="vapid-public-key" className="block text-xs font-bold text-ink">
-                  {t.settings.vapidPublicKeyLabel}
-                </label>
-                <input
-                  id="vapid-public-key"
-                  type="text"
-                  dir="ltr"
-                  value={vapidPublicKey}
-                  onChange={(e) => setVapidPublicKey(e.target.value)}
-                  placeholder={t.settings.vapidPublicKeyPlaceholder}
-                  className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-border-clinical bg-surface font-mono-tabular text-xs text-ink focus:outline-none focus:ring-2 focus:ring-clinical-600"
-                />
-                <p className="text-[11px] text-ink-muted">{t.settings.vapidHint}</p>
-              </div>
-
-              <div className="space-y-1">
-                <label htmlFor="push-fn-name" className="block text-xs font-bold text-ink">
-                  {t.settings.pushFunctionLabel}
-                </label>
-                <input
-                  id="push-fn-name"
-                  type="text"
-                  dir="ltr"
-                  value={pushFunctionName}
-                  onChange={(e) => setPushFunctionName(e.target.value)}
-                  placeholder={DEFAULT_PUSH_FUNCTION_NAME}
-                  className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-border-clinical bg-surface font-mono-tabular text-xs text-ink focus:outline-none focus:ring-2 focus:ring-clinical-600"
-                />
-              </div>
+            {/* Push Edge Function Name */}
+            <div className="space-y-1 pt-3 border-t border-border-clinical/60">
+              <label htmlFor="push-fn-name" className="block text-xs font-bold text-ink">
+                {t.settings.pushFunctionLabel}
+              </label>
+              <input
+                id="push-fn-name"
+                type="text"
+                dir="ltr"
+                value={pushFunctionName}
+                onChange={(e) => setPushFunctionName(e.target.value)}
+                placeholder={DEFAULT_PUSH_FUNCTION_NAME}
+                className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-border-clinical bg-surface font-mono-tabular text-xs text-ink focus:outline-none focus:ring-2 focus:ring-clinical-600"
+              />
             </div>
           </div>
 

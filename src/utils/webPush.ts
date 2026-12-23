@@ -5,6 +5,14 @@ const PUSH_SUB_STORAGE_PREFIX = 'ana_kwayes_push_sub_v1_';
 
 export const DEFAULT_PUSH_FUNCTION_NAME = 'send-family-push';
 
+// Safe public VAPID key (P-256 uncompressed point, Base64url).
+// Private key must ONLY be configured in Supabase Edge Function secrets (VAPID_PRIVATE_KEY).
+export const DEFAULT_VAPID_PUBLIC_KEY =
+  (typeof import.meta !== 'undefined' &&
+    (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env
+      ?.VITE_VAPID_PUBLIC_KEY) ||
+  'BINXABqVKfEwhIeXWb_XpltUtbThqxDNi6WSRYsSYvfKEgmHLUc5vvHdhgO15ejN6xFoVef-I2x1-thxLGQa_pA';
+
 let swRegistrationPromise: Promise<ServiceWorkerRegistration | null> | null = null;
 
 export function isWebPushSupported(): boolean {
@@ -64,7 +72,7 @@ export interface SubscribePushResult {
 }
 
 export async function requestAndSubscribeWebPush(
-  vapidPublicKey: string
+  vapidPublicKey: string = DEFAULT_VAPID_PUBLIC_KEY
 ): Promise<SubscribePushResult> {
   if (typeof window === 'undefined' || typeof Notification === 'undefined') {
     return {
@@ -98,7 +106,7 @@ export async function requestAndSubscribeWebPush(
     };
   }
 
-  const key = vapidPublicKey.trim();
+  const key = (vapidPublicKey || DEFAULT_VAPID_PUBLIC_KEY).trim();
   if (!key || !('pushManager' in reg)) {
     return {
       permission,
@@ -108,11 +116,29 @@ export async function requestAndSubscribeWebPush(
   }
 
   try {
+    const expectedKeyBytes = urlBase64ToUint8Array(key);
     let sub = await reg.pushManager.getSubscription();
+
+    // If an existing subscription was created with a different VAPID key, replace it
+    if (sub && sub.options?.applicationServerKey) {
+      const existingBytes = new Uint8Array(sub.options.applicationServerKey);
+      const sameLength = existingBytes.length === expectedKeyBytes.length;
+      const matches =
+        sameLength && existingBytes.every((b, idx) => b === expectedKeyBytes[idx]);
+      if (!matches) {
+        try {
+          await sub.unsubscribe();
+        } catch {
+          // Proceed to re-subscribe
+        }
+        sub = null;
+      }
+    }
+
     if (!sub) {
       sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(key),
+        applicationServerKey: expectedKeyBytes,
       });
     }
     return {

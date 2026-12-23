@@ -177,9 +177,6 @@ export interface Translations {
     notifDenied: string;
     notifDefault: string;
     notifUnsupported: string;
-    vapidPublicKeyLabel: string;
-    vapidPublicKeyPlaceholder: string;
-    vapidHint: string;
     pushFunctionLabel: string;
     pushSqlTitle: string;
     pushSqlHint: string;
@@ -194,7 +191,7 @@ export interface Translations {
     bannerTitle: string;
     bannerDesc: string;
     dismissBtn: string;
-    vapidMissingNote: string;
+    enabledFallbackNote: string;
     subscribedToast: string;
     unsubscribeBtn: string;
     unsubscribedToast: string;
@@ -399,14 +396,11 @@ export const translations: Record<Language, Translations> = {
       notifDenied: 'تم رفض الإشعارات من المتصفح',
       notifDefault: 'الإشعارات غير مفعّلة بعد',
       notifUnsupported: 'المتصفح لا يدعم الإشعارات',
-      vapidPublicKeyLabel: 'مفتاح VAPID العام (Public Key فقط)',
-      vapidPublicKeyPlaceholder: 'الصق مفتاح VAPID العام هنا لتفعيل إشعارات الخلفية',
-      vapidHint: 'المفتاح الخاص (Private Key) يُحفظ فقط في إعدادات Edge Function على Supabase ولا يوضع أبداً داخل التطبيق.',
       pushFunctionLabel: 'اسم دالة إرسال الإشعارات (Edge Function)',
       pushSqlTitle: 'جدول اشتراكات الإشعارات (push_subscriptions)',
       pushSqlHint: 'أنشئ هذا الجدول في Supabase لحفظ اشتراكات الإشعارات لكل عضو مرتبط بـ family_code:',
-      pushSubscribedStatus: 'اشتراك Web Push بالخلفية مفعّل ومسجل لهذا الجهاز',
-      pushTabOnlyStatus: 'إشعارات المتصفح مفعّلة (أضف مفتاح VAPID العام لإشعارات إغلاق التطبيق)',
+      pushSubscribedStatus: 'اشتراك إشعارات الخلفية (Web Push) مفعّل ومسجل لهذا الجهاز',
+      pushTabOnlyStatus: 'إشعارات المتصفح مفعّلة',
     },
     push: {
       enableBtn: 'تفعيل الإشعارات',
@@ -416,7 +410,7 @@ export const translations: Record<Language, Translations> = {
       bannerTitle: 'فعّل الإشعارات ليصلك تنبيه فوري',
       bannerDesc: 'احصل على إشعار فوري عند ضغط أي عضو في العائلة على «أنا كويس» أو زر الطوارئ حتى لو كان التطبيق مغلقاً.',
       dismissBtn: 'لاحقاً',
-      vapidMissingNote: 'تم تفعيل إشعارات المتصفح والـ Service Worker. لتفعيل الإشعارات أثناء إغلاق التطبيق، أضف مفتاح VAPID العام في الإعدادات.',
+      enabledFallbackNote: 'تم تفعيل إشعارات المتصفح لهذا الجهاز.',
       subscribedToast: 'تم تفعيل إشعارات الخلفية وحفظ اشتراك جهازك بنجاح!',
       unsubscribeBtn: 'إلغاء اشتراك الإشعارات',
       unsubscribedToast: 'تم إلغاء اشتراك إشعارات الخلفية لهذا الجهاز.',
@@ -619,14 +613,11 @@ export const translations: Record<Language, Translations> = {
       notifDenied: 'Notifications blocked in browser settings',
       notifDefault: 'Notifications not enabled yet',
       notifUnsupported: 'Browser notifications unsupported',
-      vapidPublicKeyLabel: 'VAPID Public Key (Public key only)',
-      vapidPublicKeyPlaceholder: 'Paste your Base64url VAPID public key here',
-      vapidHint: 'Keep your VAPID Private Key strictly inside Supabase Edge Function secrets — never in the frontend.',
       pushFunctionLabel: 'Push Edge Function Name',
       pushSqlTitle: 'Push Subscriptions Table (push_subscriptions)',
       pushSqlHint: 'Run this SQL in Supabase to store each member\'s push subscription tied to family_code:',
       pushSubscribedStatus: 'Background Web Push subscription active on this device',
-      pushTabOnlyStatus: 'Browser notifications enabled (add VAPID public key for closed-app push)',
+      pushTabOnlyStatus: 'Browser notifications enabled',
     },
     push: {
       enableBtn: 'Enable Notifications',
@@ -636,7 +627,7 @@ export const translations: Record<Language, Translations> = {
       bannerTitle: 'Turn on notifications for instant alerts',
       bannerDesc: 'Receive instant alerts whenever a family member taps "I\'m OK" or Urgent Help — even when the app is closed.',
       dismissBtn: 'Later',
-      vapidMissingNote: 'Service Worker and browser notifications enabled. Add your VAPID public key in Settings to activate closed-app Web Push.',
+      enabledFallbackNote: 'Browser notifications enabled for this device.',
       subscribedToast: 'Background push notifications enabled and saved for this device!',
       unsubscribeBtn: 'Disable Push Subscription',
       unsubscribedToast: 'Background push subscription removed from this device.',

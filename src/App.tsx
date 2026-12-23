@@ -297,13 +297,13 @@ export default function App() {
     return () => {
       mounted = false;
     };
-  }, [pushSubscribed, activeMember, settings.familyCode, settings.supabaseKey]);
+  }, [pushSubscribed, activeMember, settings.familyCode, settings.supabaseKey, syncState]);
 
   const handleEnablePush = useCallback(async () => {
     if (pushBusy) return;
     setPushBusy(true);
     try {
-      const result = await requestAndSubscribeWebPush(settings.vapidPublicKey || '');
+      const result = await requestAndSubscribeWebPush();
       setNotifPermission(result.permission);
       if (result.subscription) {
         setPushSubscribed(true);
@@ -318,14 +318,14 @@ export default function App() {
       } else if (result.permission === 'granted') {
         setPushSubscribed(false);
         showPushToast(
-          result.error || translations[langRef.current].push.vapidMissingNote,
+          result.error || translations[langRef.current].push.enabledFallbackNote,
           'info'
         );
       }
     } finally {
       setPushBusy(false);
     }
-  }, [activeMember, pushBusy, settings.familyCode, settings.vapidPublicKey, showPushToast]);
+  }, [activeMember, pushBusy, settings.familyCode, showPushToast]);
 
   const handleDisablePush = useCallback(async () => {
     if (pushBusy) return;

@@ -59,7 +59,6 @@ export interface AppSettings {
   supabaseUrl: string;
   supabaseKey: string;
   familyCode: string;
-  vapidPublicKey?: string;
   pushFunctionName?: string;
 }
 

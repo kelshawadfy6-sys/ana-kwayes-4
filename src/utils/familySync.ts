@@ -40,7 +40,6 @@ export function loadSettings(): AppSettings {
         supabaseUrl: (parsed.supabaseUrl || DEFAULT_SUPABASE_URL).trim(),
         supabaseKey: (parsed.supabaseKey || '').trim(),
         familyCode: (parsed.familyCode || '').trim().toUpperCase(),
-        vapidPublicKey: (parsed.vapidPublicKey || '').trim(),
         pushFunctionName: (parsed.pushFunctionName || 'send-family-push').trim(),
       };
     }
@@ -51,7 +50,6 @@ export function loadSettings(): AppSettings {
     supabaseUrl: DEFAULT_SUPABASE_URL,
     supabaseKey: '',
     familyCode: '',
-    vapidPublicKey: '',
     pushFunctionName: 'send-family-push',
   };
 }
