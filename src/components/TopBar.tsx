@@ -1,4 +1,7 @@
 import {
+  Bell,
+  BellOff,
+  BellRing,
   Cloud,
   CloudOff,
   Globe,
@@ -17,6 +20,10 @@ interface TopBarProps {
   activeTab: ActiveTab;
   largeText: boolean;
   syncState: SyncState;
+  notifPermission: NotificationPermission | 'unsupported';
+  pushSubscribed: boolean;
+  pushBusy: boolean;
+  onEnablePush: () => void;
   onSelectTab: (tab: ActiveTab) => void;
   onToggleLang: () => void;
   onToggleLargeText: () => void;
@@ -28,6 +35,10 @@ export function TopBar({
   activeTab,
   largeText,
   syncState,
+  notifPermission,
+  pushSubscribed,
+  pushBusy,
+  onEnablePush,
   onSelectTab,
   onToggleLang,
   onToggleLargeText,
@@ -117,6 +128,55 @@ export function TopBar({
               )}
               <span>{syncLabel}</span>
             </button>
+
+            {/* Prominent Enable Notifications Button */}
+            {notifPermission !== 'unsupported' && (
+              <button
+                type="button"
+                onClick={onEnablePush}
+                disabled={pushBusy}
+                title={
+                  pushSubscribed || notifPermission === 'granted'
+                    ? t.push.enabledBtn
+                    : notifPermission === 'denied'
+                      ? t.push.blockedBtn
+                      : t.push.enableBtn
+                }
+                aria-label={
+                  pushSubscribed || notifPermission === 'granted'
+                    ? t.push.enabledBtn
+                    : notifPermission === 'denied'
+                      ? t.push.blockedBtn
+                      : t.push.enableBtn
+                }
+                className={`inline-flex items-center justify-center gap-1.5 min-w-[44px] min-h-[44px] px-3 rounded-xl border text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-60 ${
+                  pushSubscribed || notifPermission === 'granted'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                    : notifPermission === 'denied'
+                      ? 'bg-amber-50 text-amber-900 border-amber-300'
+                      : 'bg-clinical-600 text-white border-clinical-600 hover:bg-clinical-700'
+                }`}
+              >
+                {pushBusy ? (
+                  <RefreshCw size={16} className="animate-spin shrink-0" />
+                ) : pushSubscribed || notifPermission === 'granted' ? (
+                  <BellRing size={16} className="shrink-0" />
+                ) : notifPermission === 'denied' ? (
+                  <BellOff size={16} className="shrink-0" />
+                ) : (
+                  <Bell size={16} className="shrink-0" />
+                )}
+                <span className="hidden md:inline">
+                  {pushBusy
+                    ? t.push.subscribing
+                    : pushSubscribed || notifPermission === 'granted'
+                      ? t.push.enabledBtn
+                      : notifPermission === 'denied'
+                        ? t.push.blockedBtn
+                        : t.push.enableBtn}
+                </span>
+              </button>
+            )}
 
             {/* A+ Accessibility Text Size Button */}
             <button

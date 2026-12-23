@@ -12,12 +12,11 @@ import {
 import type { AppSettings, SyncState, Translations } from '../types';
 import { DEFAULT_SUPABASE_URL, generateFamilyCode } from '../utils/familySync';
 import {
-  getNotificationPermissionSafe,
   playHelpAlert,
   playOkChime,
-  requestNotificationPermissionSafe,
   unlockAudioContext,
 } from '../utils/soundAlerts';
+import { DEFAULT_PUSH_FUNCTION_NAME } from '../utils/webPush';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -26,6 +25,11 @@ interface SettingsModalProps {
   syncState: SyncState;
   syncErrorDetail: string | null;
   soundEnabled: boolean;
+  notifPermission: NotificationPermission | 'unsupported';
+  pushSubscribed: boolean;
+  pushBusy: boolean;
+  onEnablePush: () => Promise<void>;
+  onDisablePush: () => Promise<void>;
   onToggleSound: () => void;
   onClose: () => void;
   onSave: (next: AppSettings) => void;
@@ -38,6 +42,11 @@ export function SettingsModal({
   syncState,
   syncErrorDetail,
   soundEnabled,
+  notifPermission,
+  pushSubscribed,
+  pushBusy,
+  onEnablePush,
+  onDisablePush,
   onToggleSound,
   onClose,
   onSave,
@@ -45,9 +54,10 @@ export function SettingsModal({
   const [supabaseUrl, setSupabaseUrl] = useState(settings.supabaseUrl);
   const [supabaseKey, setSupabaseKey] = useState(settings.supabaseKey);
   const [familyCode, setFamilyCode] = useState(settings.familyCode);
-  const [notifPermission, setNotifPermission] = useState<
-    NotificationPermission | 'unsupported'
-  >(() => getNotificationPermissionSafe());
+  const [vapidPublicKey, setVapidPublicKey] = useState(settings.vapidPublicKey || '');
+  const [pushFunctionName, setPushFunctionName] = useState(
+    settings.pushFunctionName || DEFAULT_PUSH_FUNCTION_NAME
+  );
   const [testPhase, setTestPhase] = useState<'idle' | 'ok' | 'help'>('idle');
   const testTimersRef = useRef<number[]>([]);
 
@@ -56,7 +66,8 @@ export function SettingsModal({
       setSupabaseUrl(settings.supabaseUrl || DEFAULT_SUPABASE_URL);
       setSupabaseKey(settings.supabaseKey || '');
       setFamilyCode(settings.familyCode || '');
-      setNotifPermission(getNotificationPermissionSafe());
+      setVapidPublicKey(settings.vapidPublicKey || '');
+      setPushFunctionName(settings.pushFunctionName || DEFAULT_PUSH_FUNCTION_NAME);
     }
     return () => {
       testTimersRef.current.forEach((id) => window.clearTimeout(id));
@@ -88,18 +99,19 @@ export function SettingsModal({
   };
 
   const handleRequestNotifications = async () => {
-    const result = await requestNotificationPermissionSafe();
-    setNotifPermission(result);
+    await onEnablePush();
   };
 
   const notifStatusLabel =
-    notifPermission === 'granted'
-      ? t.settings.notifGranted
-      : notifPermission === 'denied'
-        ? t.settings.notifDenied
-        : notifPermission === 'unsupported'
-          ? t.settings.notifUnsupported
-          : t.settings.notifDefault;
+    pushSubscribed
+      ? t.settings.pushSubscribedStatus
+      : notifPermission === 'granted'
+        ? t.settings.pushTabOnlyStatus
+        : notifPermission === 'denied'
+          ? t.settings.notifDenied
+          : notifPermission === 'unsupported'
+            ? t.settings.notifUnsupported
+            : t.settings.notifDefault;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,6 +119,8 @@ export function SettingsModal({
       supabaseUrl: supabaseUrl.trim() || DEFAULT_SUPABASE_URL,
       supabaseKey: supabaseKey.trim(),
       familyCode: familyCode.trim().toUpperCase(),
+      vapidPublicKey: vapidPublicKey.trim(),
+      pushFunctionName: pushFunctionName.trim() || DEFAULT_PUSH_FUNCTION_NAME,
     });
     onClose();
   };
@@ -117,6 +131,8 @@ export function SettingsModal({
       supabaseUrl: supabaseUrl.trim() || DEFAULT_SUPABASE_URL,
       supabaseKey: '',
       familyCode: familyCode.trim().toUpperCase(),
+      vapidPublicKey: vapidPublicKey.trim(),
+      pushFunctionName: pushFunctionName.trim() || DEFAULT_PUSH_FUNCTION_NAME,
     });
     onClose();
   };
@@ -295,12 +311,23 @@ export function SettingsModal({
               <button
                 type="button"
                 onClick={handleRequestNotifications}
-                disabled={notifPermission === 'unsupported'}
+                disabled={notifPermission === 'unsupported' || pushBusy}
                 className="inline-flex items-center gap-2 min-h-[42px] px-3.5 py-2 rounded-xl border border-border-clinical bg-surface hover:bg-clinical-50 text-ink text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
               >
                 <BellRing size={15} className="text-clinical-600" />
-                <span>{t.settings.enableNotifBtn}</span>
+                <span>{pushBusy ? t.push.subscribing : t.settings.enableNotifBtn}</span>
               </button>
+
+              {pushSubscribed && (
+                <button
+                  type="button"
+                  onClick={() => void onDisablePush()}
+                  disabled={pushBusy}
+                  className="inline-flex items-center gap-2 min-h-[42px] px-3.5 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-800 text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
+                >
+                  <span>{t.push.unsubscribeBtn}</span>
+                </button>
+              )}
             </div>
 
             {testPhase !== 'idle' && (
@@ -310,6 +337,40 @@ export function SettingsModal({
             )}
 
             <p className="text-xs text-ink-muted font-medium">{notifStatusLabel}</p>
+
+            {/* VAPID Public Key & Push Function Name */}
+            <div className="space-y-3 pt-3 border-t border-border-clinical/60">
+              <div className="space-y-1">
+                <label htmlFor="vapid-public-key" className="block text-xs font-bold text-ink">
+                  {t.settings.vapidPublicKeyLabel}
+                </label>
+                <input
+                  id="vapid-public-key"
+                  type="text"
+                  dir="ltr"
+                  value={vapidPublicKey}
+                  onChange={(e) => setVapidPublicKey(e.target.value)}
+                  placeholder={t.settings.vapidPublicKeyPlaceholder}
+                  className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-border-clinical bg-surface font-mono-tabular text-xs text-ink focus:outline-none focus:ring-2 focus:ring-clinical-600"
+                />
+                <p className="text-[11px] text-ink-muted">{t.settings.vapidHint}</p>
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="push-fn-name" className="block text-xs font-bold text-ink">
+                  {t.settings.pushFunctionLabel}
+                </label>
+                <input
+                  id="push-fn-name"
+                  type="text"
+                  dir="ltr"
+                  value={pushFunctionName}
+                  onChange={(e) => setPushFunctionName(e.target.value)}
+                  placeholder={DEFAULT_PUSH_FUNCTION_NAME}
+                  className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-border-clinical bg-surface font-mono-tabular text-xs text-ink focus:outline-none focus:ring-2 focus:ring-clinical-600"
+                />
+              </div>
+            </div>
           </div>
 
           {/* SQL Table Reference */}
@@ -327,6 +388,28 @@ export function SettingsModal({
   updated_at timestamptz default now()
 );
 alter publication supabase_realtime add table public.family_status;`}</pre>
+          </details>
+
+          <details className="rounded-xl bg-surface-subtle border border-border-clinical p-3.5 text-xs">
+            <summary className="font-bold text-ink cursor-pointer">
+              {t.settings.pushSqlTitle}
+            </summary>
+            <p className="text-ink-muted mt-2 mb-2">{t.settings.pushSqlHint}</p>
+            <pre
+              dir="ltr"
+              className="bg-ink text-slate-100 rounded-lg p-3 overflow-x-auto font-mono-tabular text-[11px] leading-relaxed"
+            >{`create table if not exists public.push_subscriptions (
+  endpoint text primary key,
+  family_code text not null,
+  member_id text not null,
+  member_name text not null default '',
+  member_name_ar text not null default '',
+  subscription jsonb not null,
+  user_agent text default '',
+  updated_at timestamptz not null default now()
+);
+create index if not exists idx_push_subscriptions_family_code
+  on public.push_subscriptions (family_code);`}</pre>
           </details>
 
           {/* Actions */}

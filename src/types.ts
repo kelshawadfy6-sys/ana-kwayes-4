@@ -59,6 +59,8 @@ export interface AppSettings {
   supabaseUrl: string;
   supabaseKey: string;
   familyCode: string;
+  vapidPublicKey?: string;
+  pushFunctionName?: string;
 }
 
 export type SyncState = 'connected' | 'local' | 'syncing' | 'error';
@@ -100,6 +102,20 @@ export interface SupabaseClientLike {
     ) => Promise<{
       data: unknown;
       error: { message: string; code?: string } | null;
+    }>;
+    delete?: () => {
+      eq: (column: string, value: string) => Promise<{
+        error: { message: string; code?: string } | null;
+      }>;
+    };
+  };
+  functions?: {
+    invoke: (
+      functionName: string,
+      options?: { body?: Record<string, unknown> }
+    ) => Promise<{
+      data: unknown;
+      error: { message: string } | null;
     }>;
   };
   channel: (name: string) => SupabaseRealtimeChannel;

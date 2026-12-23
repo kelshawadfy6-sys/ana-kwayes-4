@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Volume2, X } from 'lucide-react';
+import { Bell, Volume2, X } from 'lucide-react';
 import { FamilyCodeGate } from './components/FamilyCodeGate';
 import { FamilyRadarView } from './components/FamilyRadarView';
 import { MobileAppView } from './components/MobileAppView';
@@ -39,12 +39,22 @@ import {
 } from './utils/familySync';
 import { generateId, getCurrentPositionSafe } from './utils/helpers';
 import {
+  getNotificationPermissionSafe,
   playHelpAlert,
   playOkChime,
-  sendBrowserNotification,
   triggerVibration,
   unlockAudioContext,
 } from './utils/soundAlerts';
+import {
+  getCurrentPushSubscription,
+  registerServiceWorkerSafe,
+  removePushSubscriptionFromSupabase,
+  requestAndSubscribeWebPush,
+  savePushSubscriptionToSupabase,
+  showNotificationViaSW,
+  triggerFamilyPushBroadcast,
+  unsubscribeFromWebPush,
+} from './utils/webPush';
 
 export default function App() {
   const initialPrefs = useMemo(() => loadUiPrefs(), []);
@@ -70,10 +80,18 @@ export default function App() {
   const [checkInFeedback, setCheckInFeedback] = useState<boolean>(false);
   const [isLocating, setIsLocating] = useState<boolean>(false);
   const [audioBlockedType, setAudioBlockedType] = useState<'ok' | 'help' | null>(null);
+  const [notifPermission, setNotifPermission] = useState<
+    NotificationPermission | 'unsupported'
+  >(() => getNotificationPermissionSafe());
+  const [pushSubscribed, setPushSubscribed] = useState<boolean>(false);
+  const [pushBusy, setPushBusy] = useState<boolean>(false);
+  const [pushBannerDismissed, setPushBannerDismissed] = useState<boolean>(false);
+  const [pushToast, setPushToast] = useState<{ text: string; tone: 'ok' | 'info' } | null>(null);
 
   const supabaseClientRef = useRef<SupabaseClientLike | null>(null);
   const realtimeChannelRef = useRef<SupabaseRealtimeChannel | null>(null);
   const feedbackTimerRef = useRef<number | null>(null);
+  const pushToastTimerRef = useRef<number | null>(null);
   const latestPayloadRef = useRef<FamilyPayload>(familyPayload);
   const soundEnabledRef = useRef<boolean>(soundEnabled);
   const langRef = useRef<Language>(lang);
@@ -187,10 +205,11 @@ export default function App() {
       triggerVibration(alertKind);
 
       if (alertKind === 'help') {
-        sendBrowserNotification(
+        void showNotificationViaSW(
           `${dict.urgentBanner.title}`,
           `${alertMemberName} ${dict.urgentBanner.subtitle}`,
-          'ana-kwayes-urgent-help'
+          'ana-kwayes-urgent-help',
+          true
         );
         if (soundEnabledRef.current) {
           playHelpAlert().then((res) => {
@@ -198,10 +217,11 @@ export default function App() {
           });
         }
       } else {
-        sendBrowserNotification(
+        void showNotificationViaSW(
           dict.appName,
           `${alertMemberName} ${dict.activity.checkin_ok}`,
-          'ana-kwayes-ok-checkin'
+          'ana-kwayes-ok-checkin',
+          false
         );
         if (soundEnabledRef.current) {
           playOkChime().then((res) => {
@@ -232,6 +252,95 @@ export default function App() {
       saveActiveMemberId(fallbackId);
     }
   }, [familyPayload.members, activeMemberId]);
+
+  const showPushToast = useCallback((text: string, tone: 'ok' | 'info' = 'ok') => {
+    if (pushToastTimerRef.current) {
+      window.clearTimeout(pushToastTimerRef.current);
+    }
+    setPushToast({ text, tone });
+    pushToastTimerRef.current = window.setTimeout(() => {
+      setPushToast(null);
+    }, 5000);
+  }, []);
+
+  // Register Service Worker on startup and inspect existing Web Push subscription
+  useEffect(() => {
+    let mounted = true;
+    const initSw = async () => {
+      await registerServiceWorkerSafe();
+      const existing = await getCurrentPushSubscription();
+      if (mounted) {
+        setNotifPermission(getNotificationPermissionSafe());
+        setPushSubscribed(Boolean(existing));
+      }
+    };
+    void initSw();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Keep existing push subscription bound to current family_code + activeMember in Supabase
+  useEffect(() => {
+    if (!pushSubscribed || !activeMember || !settings.familyCode.trim()) return;
+    let mounted = true;
+    const syncSub = async () => {
+      const sub = await getCurrentPushSubscription();
+      if (!mounted || !sub) return;
+      await savePushSubscriptionToSupabase(supabaseClientRef.current, {
+        familyCode: settings.familyCode,
+        member: activeMember,
+        subscription: sub,
+      });
+    };
+    void syncSub();
+    return () => {
+      mounted = false;
+    };
+  }, [pushSubscribed, activeMember, settings.familyCode, settings.supabaseKey]);
+
+  const handleEnablePush = useCallback(async () => {
+    if (pushBusy) return;
+    setPushBusy(true);
+    try {
+      const result = await requestAndSubscribeWebPush(settings.vapidPublicKey || '');
+      setNotifPermission(result.permission);
+      if (result.subscription) {
+        setPushSubscribed(true);
+        if (activeMember && settings.familyCode.trim()) {
+          await savePushSubscriptionToSupabase(supabaseClientRef.current, {
+            familyCode: settings.familyCode,
+            member: activeMember,
+            subscription: result.subscription,
+          });
+        }
+        showPushToast(translations[langRef.current].push.subscribedToast, 'ok');
+      } else if (result.permission === 'granted') {
+        setPushSubscribed(false);
+        showPushToast(
+          result.error || translations[langRef.current].push.vapidMissingNote,
+          'info'
+        );
+      }
+    } finally {
+      setPushBusy(false);
+    }
+  }, [activeMember, pushBusy, settings.familyCode, settings.vapidPublicKey, showPushToast]);
+
+  const handleDisablePush = useCallback(async () => {
+    if (pushBusy) return;
+    setPushBusy(true);
+    try {
+      const endpoint = await unsubscribeFromWebPush();
+      if (endpoint) {
+        await removePushSubscriptionFromSupabase(supabaseClientRef.current, endpoint);
+      }
+      setPushSubscribed(false);
+      showPushToast(translations[langRef.current].push.unsubscribedToast, 'info');
+    } finally {
+      setPushBusy(false);
+    }
+  }, [pushBusy, showPushToast]);
 
   const helpMembers = useMemo(
     () => familyPayload.members.filter((m) => m.status === 'help'),
@@ -448,6 +557,12 @@ export default function App() {
 
     await commitPayload(immediatePayload);
 
+    // Broadcast background Web Push notification to all other family members
+    void triggerFamilyPushBroadcast(supabaseClientRef.current, settings, {
+      sender: activeMember,
+      eventType: 'help',
+    });
+
     // Attach fresh GPS coordinates if browser geolocation permits
     const coords = await getCurrentPositionSafe();
     if (coords) {
@@ -460,7 +575,7 @@ export default function App() {
         members: enrichedMembers,
       });
     }
-  }, [activeMember, appendActivity, commitPayload, familyPayload]);
+  }, [activeMember, appendActivity, commitPayload, familyPayload, settings]);
 
   const handleSelectActiveMember = (id: string) => {
     setActiveMemberId(id);
@@ -516,6 +631,14 @@ export default function App() {
     };
 
     await commitPayload(nextPayload);
+
+    // Broadcast background Web Push notification to all other family members
+    const updatedSender =
+      updatedMembers.find((m) => m.id === activeMember.id) || activeMember;
+    void triggerFamilyPushBroadcast(supabaseClientRef.current, settings, {
+      sender: updatedSender,
+      eventType: 'ok',
+    });
   };
 
   const handleOpenHelpConfirm = () => {
@@ -753,6 +876,10 @@ export default function App() {
         activeTab={activeTab}
         largeText={largeText}
         syncState={syncState}
+        notifPermission={notifPermission}
+        pushSubscribed={pushSubscribed}
+        pushBusy={pushBusy}
+        onEnablePush={() => void handleEnablePush()}
         onSelectTab={setActiveTab}
         onToggleLang={() => setLang((prev) => (prev === 'ar' ? 'en' : 'ar'))}
         onToggleLargeText={() => setLargeText((prev) => !prev)}
@@ -769,6 +896,37 @@ export default function App() {
       )}
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        {hasFamilyCode && notifPermission === 'default' && !pushBannerDismissed && (
+          <div className="mb-6 rounded-2xl bg-clinical-50 border border-clinical-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-clinical-600 text-white flex items-center justify-center shrink-0">
+                <Bell size={20} />
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-sm font-extrabold text-ink">{t.push.bannerTitle}</p>
+                <p className="text-xs text-ink-muted">{t.push.bannerDesc}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => void handleEnablePush()}
+                disabled={pushBusy}
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-clinical-600 hover:bg-clinical-700 text-white text-xs font-extrabold cursor-pointer transition-colors disabled:opacity-60"
+              >
+                {pushBusy ? t.push.subscribing : t.push.enableBtn}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPushBannerDismissed(true)}
+                className="min-h-[42px] px-3 py-2 rounded-xl border border-border-clinical bg-surface hover:bg-surface-subtle text-ink-muted text-xs font-bold cursor-pointer transition-colors"
+              >
+                {t.push.dismissBtn}
+              </button>
+            </div>
+          </div>
+        )}
+
         {!hasFamilyCode ? (
           <FamilyCodeGate
             t={t}
@@ -879,6 +1037,31 @@ export default function App() {
         </div>
       )}
 
+      {/* Feedback Toast for Web Push Activation / Unsubscribe */}
+      {pushToast && (
+        <div
+          role="status"
+          className={`fixed bottom-4 inset-x-4 z-40 max-w-xl mx-auto rounded-2xl border shadow-xl px-4 py-3 flex items-center justify-between gap-3 ${
+            pushToast.tone === 'ok'
+              ? 'bg-emerald-800 border-emerald-600 text-white'
+              : 'bg-ink border-clinical-400/50 text-white'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 text-sm font-semibold">
+            <Bell size={18} className="shrink-0" />
+            <span>{pushToast.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPushToast(null)}
+            aria-label={t.audioBlocked.dismissBtn}
+            className="min-w-[36px] min-h-[36px] rounded-xl hover:bg-white/10 flex items-center justify-center cursor-pointer shrink-0"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
       <SettingsModal
         isOpen={settingsOpen}
         t={t}
@@ -886,6 +1069,11 @@ export default function App() {
         syncState={syncState}
         syncErrorDetail={syncErrorDetail}
         soundEnabled={soundEnabled}
+        notifPermission={notifPermission}
+        pushSubscribed={pushSubscribed}
+        pushBusy={pushBusy}
+        onEnablePush={handleEnablePush}
+        onDisablePush={handleDisablePush}
         onToggleSound={() => setSoundEnabled((prev) => !prev)}
         onClose={() => setSettingsOpen(false)}
         onSave={handleSaveSettings}

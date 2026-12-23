@@ -57,5 +57,11 @@ singleHtml = singleHtml.replace(
 // Step 5: Write final self-contained single-file HTML to /index.html
 fs.writeFileSync(indexHtmlPath, singleHtml, 'utf8');
 
+// Step 6: Keep Service Worker sw.js beside root index.html for static hosting
+const publicSwPath = path.join(rootDir, 'public', 'sw.js');
+if (fs.existsSync(publicSwPath)) {
+  fs.copyFileSync(publicSwPath, path.join(rootDir, 'sw.js'));
+}
+
 const sizeKb = (Buffer.byteLength(singleHtml, 'utf8') / 1024).toFixed(1);
 console.log(`Generated self-contained /index.html (${sizeKb} KB)`);
