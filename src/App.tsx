@@ -30,6 +30,7 @@ import {
   loadLocalFamilyPayload,
   loadSettings,
   loadUiPrefs,
+  mergeLocalAndRemotePayloads,
   saveActiveMemberId,
   saveLocalFamilyPayload,
   saveSettings,
@@ -444,12 +445,41 @@ export default function App() {
         setSyncState('error');
         setSyncErrorDetail(error);
       } else if (remotePayload) {
-        latestPayloadRef.current = remotePayload;
-        setFamilyPayload(remotePayload);
-        saveLocalFamilyPayload(remotePayload);
-        setSyncState('connected');
+        // Merge any locally saved members (created offline before connecting) without resurrecting remotely deleted ones
+        const { payload: mergedPayload, needsUpload } = mergeLocalAndRemotePayloads(
+          localData,
+          remotePayload
+        );
+        latestPayloadRef.current = mergedPayload;
+        setFamilyPayload(mergedPayload);
+        saveLocalFamilyPayload(mergedPayload);
+
+        if (needsUpload) {
+          const uploadRes = await upsertFamilyStatusToSupabase(client, mergedPayload);
+          if (!isMounted) return;
+          if (uploadRes.ok) {
+            setSyncState('connected');
+            setSyncErrorDetail(null);
+          } else {
+            setSyncState('error');
+            setSyncErrorDetail(uploadRes.error);
+          }
+        } else {
+          setSyncState('connected');
+        }
+      } else if (localData.members.length > 0 || localData.activityLog.length > 0) {
+        // Local data exists for this family_code before Supabase had a row — upload it automatically!
+        const uploadRes = await upsertFamilyStatusToSupabase(client, localData);
+        if (!isMounted) return;
+        if (uploadRes.ok) {
+          setSyncState('connected');
+          setSyncErrorDetail(null);
+        } else {
+          setSyncState('error');
+          setSyncErrorDetail(uploadRes.error);
+        }
       } else {
-        // No remote row yet for this family code — stay empty until the user adds a member
+        // No remote or local data yet for this family code — stay empty until the user adds a member
         setSyncState('connected');
       }
 
@@ -932,7 +962,6 @@ export default function App() {
             t={t}
             lang={lang}
             onConfirmCode={handleConfirmFamilyCode}
-            onOpenSettings={() => setSettingsOpen(true)}
           />
         ) : (
           <>

@@ -3,7 +3,6 @@ import {
   BellRing,
   Cloud,
   CloudOff,
-  KeyRound,
   RefreshCw,
   Volume2,
   VolumeX,
@@ -51,8 +50,6 @@ export function SettingsModal({
   onClose,
   onSave,
 }: SettingsModalProps) {
-  const [supabaseUrl, setSupabaseUrl] = useState(settings.supabaseUrl);
-  const [supabaseKey, setSupabaseKey] = useState(settings.supabaseKey);
   const [familyCode, setFamilyCode] = useState(settings.familyCode);
   const [pushFunctionName, setPushFunctionName] = useState(
     settings.pushFunctionName || DEFAULT_PUSH_FUNCTION_NAME
@@ -62,8 +59,6 @@ export function SettingsModal({
 
   useEffect(() => {
     if (isOpen) {
-      setSupabaseUrl(settings.supabaseUrl || DEFAULT_SUPABASE_URL);
-      setSupabaseKey(settings.supabaseKey || '');
       setFamilyCode(settings.familyCode || '');
       setPushFunctionName(settings.pushFunctionName || DEFAULT_PUSH_FUNCTION_NAME);
     }
@@ -114,19 +109,8 @@ export function SettingsModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSave({
-      supabaseUrl: supabaseUrl.trim() || DEFAULT_SUPABASE_URL,
-      supabaseKey: supabaseKey.trim(),
-      familyCode: familyCode.trim().toUpperCase(),
-      pushFunctionName: pushFunctionName.trim() || DEFAULT_PUSH_FUNCTION_NAME,
-    });
-    onClose();
-  };
-
-  const handleClearKey = () => {
-    setSupabaseKey('');
-    onSave({
-      supabaseUrl: supabaseUrl.trim() || DEFAULT_SUPABASE_URL,
-      supabaseKey: '',
+      supabaseUrl: settings.supabaseUrl || DEFAULT_SUPABASE_URL,
+      supabaseKey: settings.supabaseKey || '',
       familyCode: familyCode.trim().toUpperCase(),
       pushFunctionName: pushFunctionName.trim() || DEFAULT_PUSH_FUNCTION_NAME,
     });
@@ -200,41 +184,6 @@ export function SettingsModal({
                 {syncErrorDetail}
               </p>
             )}
-          </div>
-
-          {/* Supabase Project URL */}
-          <div className="space-y-1.5">
-            <label htmlFor="supabase-url" className="block text-sm font-bold text-ink">
-              {t.settings.supabaseUrlLabel}
-            </label>
-            <input
-              id="supabase-url"
-              type="url"
-              dir="ltr"
-              value={supabaseUrl}
-              onChange={(e) => setSupabaseUrl(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-border-clinical bg-surface font-mono-tabular text-sm text-ink focus:outline-none focus:ring-2 focus:ring-clinical-600"
-            />
-          </div>
-
-          {/* Supabase Anon Key */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="supabase-key"
-              className="flex items-center gap-1.5 text-sm font-bold text-ink"
-            >
-              <KeyRound size={15} className="text-clinical-600" />
-              <span>{t.settings.supabaseKeyLabel}</span>
-            </label>
-            <textarea
-              id="supabase-key"
-              dir="ltr"
-              rows={3}
-              value={supabaseKey}
-              onChange={(e) => setSupabaseKey(e.target.value)}
-              placeholder={t.settings.supabaseKeyPlaceholder}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-border-clinical bg-surface font-mono-tabular text-xs text-ink focus:outline-none focus:ring-2 focus:ring-clinical-600"
-            />
           </div>
 
           {/* Family Code */}
@@ -391,30 +340,20 @@ create index if not exists idx_push_subscriptions_family_code
           </details>
 
           {/* Actions */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border-clinical/60">
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-border-clinical/60">
             <button
               type="button"
-              onClick={handleClearKey}
-              className="min-h-[44px] px-4 py-2 rounded-xl border border-border-clinical bg-surface hover:bg-surface-subtle text-ink-muted hover:text-ink font-bold text-sm cursor-pointer transition-colors"
+              onClick={onClose}
+              className="min-h-[44px] px-4 py-2 rounded-xl border border-border-clinical bg-surface hover:bg-surface-subtle text-ink font-bold text-sm cursor-pointer transition-colors"
             >
-              {t.settings.clearKeyBtn}
+              {t.settings.closeBtn}
             </button>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="min-h-[44px] px-4 py-2 rounded-xl border border-border-clinical bg-surface hover:bg-surface-subtle text-ink font-bold text-sm cursor-pointer transition-colors"
-              >
-                {t.settings.closeBtn}
-              </button>
-              <button
-                type="submit"
-                className="min-h-[44px] px-5 py-2 rounded-xl bg-clinical-600 hover:bg-clinical-700 text-white font-bold text-sm cursor-pointer transition-colors"
-              >
-                {t.settings.saveBtn}
-              </button>
-            </div>
+            <button
+              type="submit"
+              className="min-h-[44px] px-5 py-2 rounded-xl bg-clinical-600 hover:bg-clinical-700 text-white font-bold text-sm cursor-pointer transition-colors"
+            >
+              {t.settings.saveBtn}
+            </button>
           </div>
         </form>
       </div>

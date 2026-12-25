@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, KeyRound, Plus, Settings2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, KeyRound, Plus, ShieldCheck } from 'lucide-react';
 import type { Language, Translations } from '../types';
 import { generateFamilyCode } from '../utils/familySync';
 
@@ -7,14 +7,12 @@ interface FamilyCodeGateProps {
   t: Translations;
   lang: Language;
   onConfirmCode: (familyCode: string) => void;
-  onOpenSettings: () => void;
 }
 
 export function FamilyCodeGate({
   t,
   lang,
   onConfirmCode,
-  onOpenSettings,
 }: FamilyCodeGateProps) {
   const [codeInput, setCodeInput] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -107,17 +105,6 @@ export function FamilyCodeGate({
             <span>{t.onboarding.createBtn}</span>
           </button>
           <p className="text-xs text-center text-ink-muted">{t.onboarding.createHint}</p>
-        </div>
-
-        <div className="pt-3 border-t border-border-clinical/60 text-center">
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-muted hover:text-clinical-700 cursor-pointer transition-colors"
-          >
-            <Settings2 size={14} />
-            <span>{t.onboarding.settingsBtn}</span>
-          </button>
         </div>
       </div>
     </section>

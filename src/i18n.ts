@@ -28,7 +28,6 @@ export interface Translations {
     createBtn: string;
     createHint: string;
     emptyError: string;
-    settingsBtn: string;
   };
   empty: {
     title: string;
@@ -150,12 +149,8 @@ export interface Translations {
   settings: {
     title: string;
     subtitle: string;
-    supabaseUrlLabel: string;
-    supabaseKeyLabel: string;
-    supabaseKeyPlaceholder: string;
     familyCodeLabel: string;
     saveBtn: string;
-    clearKeyBtn: string;
     closeBtn: string;
     savedToast: string;
     connectionModeLabel: string;
@@ -247,7 +242,6 @@ export const translations: Record<Language, Translations> = {
       createBtn: 'إنشاء كود عائلة جديد',
       createHint: 'سيتم توليد كود خاص بك يمكنك مشاركته مع أفراد عائلتك.',
       emptyError: 'يرجى إدخال كود العائلة أولاً.',
-      settingsBtn: 'إعدادات المزامنة وSupabase',
     },
     empty: {
       title: 'لا يوجد أعضاء في هذه العائلة بعد',
@@ -367,18 +361,14 @@ export const translations: Record<Language, Translations> = {
       resolveBtn: 'تم الاطمئنان / إنهاء التنبيه',
     },
     settings: {
-      title: 'إعدادات المزامنة وقاعدة البيانات',
-      subtitle: 'قم بربط مشروع Supabase للمزامنة اللحظية بين جميع أجهزة العائلة',
-      supabaseUrlLabel: 'رابط مشروع Supabase (Project URL)',
-      supabaseKeyLabel: 'مفتاح Supabase العام (anon / public key)',
-      supabaseKeyPlaceholder: 'الصق مفتاح eyJhbGciOi... هنا',
+      title: 'إعدادات العائلة والتنبيهات',
+      subtitle: 'إدارة كود العائلة والأصوات وإشعارات المتصفح — الاتصال بـ Supabase يتم تلقائياً',
       familyCodeLabel: 'كود العائلة المشترك (Family Code)',
       saveBtn: 'حفظ والاتصال',
-      clearKeyBtn: 'مسح المفتاح (الوضع المحلي)',
       closeBtn: 'إغلاق',
       savedToast: 'تم حفظ الإعدادات وتحديث الاتصال',
       connectionModeLabel: 'حالة الاتصال الحالية',
-      localExplanation: 'يعمل التطبيق محلياً عبر التخزين في المتصفح. أضف مفتاح Supabase لتفعيل المزامنة بين الأجهزة.',
+      localExplanation: 'يعمل التطبيق محلياً عبر التخزين في المتصفح لحين ضبط متغيرات البيئة VITE_SUPABASE_URL وVITE_SUPABASE_ANON_KEY.',
       connectedExplanation: 'المزامنة المباشرة مفعّلة مع جدول family_status عبر Supabase Realtime.',
       errorExplanation: 'تعذر الاتصال بـ Supabase — تأكد من المفتاح أو إنشاء جدول family_status. تم الحفظ محلياً.',
       sqlTitle: 'هيكل جدول Supabase المطلوب (family_status)',
@@ -464,7 +454,6 @@ export const translations: Record<Language, Translations> = {
       createBtn: 'Create New Family Code',
       createHint: 'A unique code will be generated for you to share with your family.',
       emptyError: 'Please enter a family code first.',
-      settingsBtn: 'Sync & Supabase Settings',
     },
     empty: {
       title: 'No family members yet',
@@ -584,18 +573,14 @@ export const translations: Record<Language, Translations> = {
       resolveBtn: 'Mark Safe / Resolve',
     },
     settings: {
-      title: 'Sync & Database Settings',
-      subtitle: 'Connect your Supabase project for live cross-device family sync',
-      supabaseUrlLabel: 'Supabase Project URL',
-      supabaseKeyLabel: 'Supabase Anon / Public API Key',
-      supabaseKeyPlaceholder: 'Paste your eyJhbGciOi... key here',
+      title: 'Family & Alert Settings',
+      subtitle: 'Manage your family code, sounds, and notifications — Supabase connects automatically',
       familyCodeLabel: 'Shared Family Code',
       saveBtn: 'Save & Connect',
-      clearKeyBtn: 'Clear Key (Local Mode)',
       closeBtn: 'Close',
       savedToast: 'Settings saved and connection updated',
       connectionModeLabel: 'Current Sync Status',
-      localExplanation: 'Running in Local Mode via browser storage. Paste your Supabase anon key to sync across devices.',
+      localExplanation: 'Running in Local Mode via browser storage until VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are configured.',
       connectedExplanation: 'Live Realtime sync is active with the family_status table.',
       errorExplanation: 'Could not reach Supabase — verify your key or family_status table. Changes remain saved locally.',
       sqlTitle: 'Required Supabase Table (family_status)',

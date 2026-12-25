@@ -8,9 +8,7 @@ export const DEFAULT_PUSH_FUNCTION_NAME = 'send-family-push';
 // Safe public VAPID key (P-256 uncompressed point, Base64url).
 // Private key must ONLY be configured in Supabase Edge Function secrets (VAPID_PRIVATE_KEY).
 export const DEFAULT_VAPID_PUBLIC_KEY =
-  (typeof import.meta !== 'undefined' &&
-    (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env
-      ?.VITE_VAPID_PUBLIC_KEY) ||
+  (import.meta.env.VITE_VAPID_PUBLIC_KEY || '').trim() ||
   'BINXABqVKfEwhIeXWb_XpltUtbThqxDNi6WSRYsSYvfKEgmHLUc5vvHdhgO15ejN6xFoVef-I2x1-thxLGQa_pA';
 
 let swRegistrationPromise: Promise<ServiceWorkerRegistration | null> | null = null;

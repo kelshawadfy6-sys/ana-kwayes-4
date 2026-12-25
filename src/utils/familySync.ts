@@ -31,14 +31,21 @@ export function createEmptyFamilyPayload(familyCode: string): FamilyPayload {
   };
 }
 
+export function getEnvSupabaseConfig(): { url: string; anonKey: string } {
+  const url = (import.meta.env.VITE_SUPABASE_URL || '').trim() || DEFAULT_SUPABASE_URL;
+  const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+  return { url, anonKey };
+}
+
 export function loadSettings(): AppSettings {
+  const envCfg = getEnvSupabaseConfig();
   try {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<AppSettings>;
       return {
-        supabaseUrl: (parsed.supabaseUrl || DEFAULT_SUPABASE_URL).trim(),
-        supabaseKey: (parsed.supabaseKey || '').trim(),
+        supabaseUrl: (envCfg.url || parsed.supabaseUrl || DEFAULT_SUPABASE_URL).trim(),
+        supabaseKey: (envCfg.anonKey || parsed.supabaseKey || '').trim(),
         familyCode: (parsed.familyCode || '').trim().toUpperCase(),
         pushFunctionName: (parsed.pushFunctionName || 'send-family-push').trim(),
       };
@@ -47,10 +54,65 @@ export function loadSettings(): AppSettings {
     // Ignore malformed localStorage
   }
   return {
-    supabaseUrl: DEFAULT_SUPABASE_URL,
-    supabaseKey: '',
+    supabaseUrl: envCfg.url,
+    supabaseKey: envCfg.anonKey,
     familyCode: '',
     pushFunctionName: 'send-family-push',
+  };
+}
+
+/**
+ * Merge locally saved members (added offline before connecting) into the remote Supabase payload
+ * without resurrecting members that were explicitly deleted remotely.
+ */
+export function mergeLocalAndRemotePayloads(
+  localData: FamilyPayload,
+  remoteData: FamilyPayload
+): { payload: FamilyPayload; needsUpload: boolean } {
+  const code = remoteData.familyCode.trim().toUpperCase();
+  const remoteMemberIds = new Set(remoteData.members.map((m) => m.id));
+
+  // Track latest removal timestamp per member from remote activity log
+  const remoteRemovedAt = new Map<string, number>();
+  for (const act of remoteData.activityLog) {
+    if (act.type === 'member_removed') {
+      const ts = Date.parse(act.timestamp) || 0;
+      const prev = remoteRemovedAt.get(act.memberId) || 0;
+      if (ts > prev) remoteRemovedAt.set(act.memberId, ts);
+    }
+  }
+
+  const localOnlyMembers = localData.members.filter((m) => {
+    if (remoteMemberIds.has(m.id)) return false;
+    const removedTs = remoteRemovedAt.get(m.id);
+    if (removedTs !== undefined) {
+      const localTs = Date.parse(m.lastCheckIn) || 0;
+      if (localTs <= removedTs) return false;
+    }
+    return true;
+  });
+
+  const remoteActivityIds = new Set(remoteData.activityLog.map((a) => a.id));
+  const localOnlyActivities = localData.activityLog.filter(
+    (a) => !remoteActivityIds.has(a.id)
+  );
+
+  if (localOnlyMembers.length === 0 && localOnlyActivities.length === 0) {
+    return { payload: remoteData, needsUpload: false };
+  }
+
+  const mergedActivity = [...localOnlyActivities, ...remoteData.activityLog]
+    .sort((a, b) => (Date.parse(b.timestamp) || 0) - (Date.parse(a.timestamp) || 0))
+    .slice(0, 40);
+
+  return {
+    payload: {
+      familyCode: code,
+      lastUpdated: new Date().toISOString(),
+      members: [...remoteData.members, ...localOnlyMembers],
+      activityLog: mergedActivity,
+    },
+    needsUpload: true,
   };
 }
 
