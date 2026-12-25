@@ -148,13 +148,20 @@ export function SettingsModal({
             className={`rounded-xl border p-4 space-y-1 ${
               syncState === 'connected'
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
-                : syncState === 'error'
-                  ? 'bg-amber-50 border-amber-200 text-amber-950'
-                  : 'bg-surface-subtle border-border-clinical text-ink'
+                : syncState === 'ready'
+                  ? 'bg-clinical-50 border-clinical-200 text-clinical-900'
+                  : syncState === 'error'
+                    ? 'bg-amber-50 border-amber-200 text-amber-950'
+                    : 'bg-surface-subtle border-border-clinical text-ink'
             }`}
           >
             <div className="flex items-center gap-2 font-extrabold text-sm">
-              {syncState === 'connected' && <Cloud size={18} className="text-emerald-700" />}
+              {(syncState === 'connected' || syncState === 'ready') && (
+                <Cloud
+                  size={18}
+                  className={syncState === 'connected' ? 'text-emerald-700' : 'text-clinical-700'}
+                />
+              )}
               {syncState === 'syncing' && (
                 <RefreshCw size={18} className="text-clinical-600 animate-spin" />
               )}
@@ -165,19 +172,23 @@ export function SettingsModal({
                 {t.settings.connectionModeLabel}:{' '}
                 {syncState === 'connected'
                   ? t.topBar.liveConnected
-                  : syncState === 'syncing'
-                    ? t.topBar.syncing
-                    : syncState === 'error'
-                      ? t.topBar.syncError
-                      : t.topBar.localMode}
+                  : syncState === 'ready'
+                    ? t.topBar.syncReady
+                    : syncState === 'syncing'
+                      ? t.topBar.syncing
+                      : syncState === 'error'
+                        ? t.topBar.syncError
+                        : t.topBar.localMode}
               </span>
             </div>
             <p className="text-xs opacity-90">
               {syncState === 'connected'
                 ? t.settings.connectedExplanation
-                : syncState === 'error'
-                  ? t.settings.errorExplanation
-                  : t.settings.localExplanation}
+                : syncState === 'ready'
+                  ? t.settings.readyExplanation
+                  : syncState === 'error'
+                    ? t.settings.errorExplanation
+                    : t.settings.localExplanation}
             </p>
             {syncErrorDetail && (
               <p className="text-xs font-mono-tabular text-red-700 pt-1 break-all">

@@ -62,7 +62,7 @@ export interface AppSettings {
   pushFunctionName?: string;
 }
 
-export type SyncState = 'connected' | 'local' | 'syncing' | 'error';
+export type SyncState = 'connected' | 'ready' | 'local' | 'syncing' | 'error';
 
 declare global {
   interface Window {

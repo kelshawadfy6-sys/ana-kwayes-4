@@ -14,6 +14,7 @@ export interface Translations {
     langToggle: string;
     settings: string;
     liveConnected: string;
+    syncReady: string;
     localMode: string;
     syncing: string;
     syncError: string;
@@ -154,6 +155,7 @@ export interface Translations {
     closeBtn: string;
     savedToast: string;
     connectionModeLabel: string;
+    readyExplanation: string;
     localExplanation: string;
     connectedExplanation: string;
     errorExplanation: string;
@@ -228,6 +230,7 @@ export const translations: Record<Language, Translations> = {
       langToggle: 'English',
       settings: 'الإعدادات',
       liveConnected: 'متصل بالبث المباشر',
+      syncReady: 'جاهز للبث المباشر',
       localMode: 'الوضع المحلي / غير متصل',
       syncing: 'جاري المزامنة...',
       syncError: 'خطأ في المزامنة (وضع محلي)',
@@ -368,6 +371,7 @@ export const translations: Record<Language, Translations> = {
       closeBtn: 'إغلاق',
       savedToast: 'تم حفظ الإعدادات وتحديث الاتصال',
       connectionModeLabel: 'حالة الاتصال الحالية',
+      readyExplanation: 'تم الاتصال بإعدادات Supabase تلقائياً. أدخل كود العائلة لبدء المزامنة المباشرة فوراً.',
       localExplanation: 'يعمل التطبيق محلياً عبر التخزين في المتصفح لحين ضبط متغيرات البيئة VITE_SUPABASE_URL وVITE_SUPABASE_ANON_KEY.',
       connectedExplanation: 'المزامنة المباشرة مفعّلة مع جدول family_status عبر Supabase Realtime.',
       errorExplanation: 'تعذر الاتصال بـ Supabase — تأكد من المفتاح أو إنشاء جدول family_status. تم الحفظ محلياً.',
@@ -440,6 +444,7 @@ export const translations: Record<Language, Translations> = {
       langToggle: 'عربي',
       settings: 'Settings',
       liveConnected: 'Live Sync Connected',
+      syncReady: 'Ready for Live Sync',
       localMode: 'Local Mode / Offline',
       syncing: 'Syncing...',
       syncError: 'Sync Error (Local Fallback)',
@@ -580,6 +585,7 @@ export const translations: Record<Language, Translations> = {
       closeBtn: 'Close',
       savedToast: 'Settings saved and connection updated',
       connectionModeLabel: 'Current Sync Status',
+      readyExplanation: 'Supabase environment variables are configured automatically. Enter your family code to start live Realtime sync.',
       localExplanation: 'Running in Local Mode via browser storage until VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are configured.',
       connectedExplanation: 'Live Realtime sync is active with the family_status table.',
       errorExplanation: 'Could not reach Supabase — verify your key or family_status table. Changes remain saved locally.',

@@ -73,7 +73,10 @@ export default function App() {
 
   const [syncState, setSyncState] = useState<SyncState>(() => {
     const initial = loadSettings();
-    return initial.familyCode && initial.supabaseKey ? 'syncing' : 'local';
+    if (initial.supabaseUrl && initial.supabaseKey) {
+      return initial.familyCode ? 'syncing' : 'ready';
+    }
+    return 'local';
   });
   const [syncErrorDetail, setSyncErrorDetail] = useState<string | null>(null);
 
@@ -389,13 +392,16 @@ export default function App() {
       await cleanupRealtime();
 
       const trimmedCode = settings.familyCode.trim().toUpperCase();
+      const hasSupabaseConfig = Boolean(settings.supabaseUrl && settings.supabaseKey);
       if (!trimmedCode) {
-        supabaseClientRef.current = null;
+        supabaseClientRef.current = hasSupabaseConfig
+          ? createSupabaseClientSafe(settings.supabaseUrl, settings.supabaseKey)
+          : null;
         if (isMounted) {
           const empty = createEmptyFamilyPayload('');
           latestPayloadRef.current = empty;
           setFamilyPayload(empty);
-          setSyncState('local');
+          setSyncState(hasSupabaseConfig ? 'ready' : 'local');
           setSyncErrorDetail(null);
         }
         return;

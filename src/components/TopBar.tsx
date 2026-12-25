@@ -53,20 +53,24 @@ export function TopBar({
   const syncLabel =
     syncState === 'connected'
       ? t.topBar.liveConnected
-      : syncState === 'syncing'
-        ? t.topBar.syncing
-        : syncState === 'error'
-          ? t.topBar.syncError
-          : t.topBar.localMode;
+      : syncState === 'ready'
+        ? t.topBar.syncReady
+        : syncState === 'syncing'
+          ? t.topBar.syncing
+          : syncState === 'error'
+            ? t.topBar.syncError
+            : t.topBar.localMode;
 
   const syncTone =
     syncState === 'connected'
       ? 'text-emerald-800 bg-emerald-50 border-emerald-200'
-      : syncState === 'syncing'
-        ? 'text-clinical-700 bg-clinical-50 border-clinical-200'
-        : syncState === 'error'
-          ? 'text-amber-900 bg-amber-50 border-amber-200'
-          : 'text-ink-muted bg-surface-subtle border-border-clinical';
+      : syncState === 'ready'
+        ? 'text-clinical-800 bg-clinical-50 border-clinical-200'
+        : syncState === 'syncing'
+          ? 'text-clinical-700 bg-clinical-50 border-clinical-200'
+          : syncState === 'error'
+            ? 'text-amber-900 bg-amber-50 border-amber-200'
+            : 'text-ink-muted bg-surface-subtle border-border-clinical';
 
   return (
     <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-border-clinical">
@@ -119,7 +123,9 @@ export function TopBar({
               title={syncLabel}
               className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-lg border text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors hover:opacity-90 ${syncTone}`}
             >
-              {syncState === 'connected' && <Cloud size={15} className="shrink-0" />}
+              {(syncState === 'connected' || syncState === 'ready') && (
+                <Cloud size={15} className="shrink-0" />
+              )}
               {syncState === 'syncing' && (
                 <RefreshCw size={15} className="shrink-0 animate-spin" />
               )}
