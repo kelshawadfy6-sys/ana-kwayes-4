@@ -37,15 +37,10 @@ export function createEmptyFamilyPayload(familyCode: string): FamilyPayload {
 }
 
 export function getEnvSupabaseConfig(): { url: string; anonKey: string } {
-  const url =
-    (import.meta.env.VITE_SUPABASE_URL || '').trim() ||
-    (import.meta.env.NEXT_PUBLIC_SUPABASE_URL || '').trim() ||
-    DEFAULT_SUPABASE_URL;
-  const anonKey =
-    (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim() ||
-    (import.meta.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '').trim() ||
-    DEFAULT_SUPABASE_ANON_KEY.trim();
-  return { url, anonKey };
+  return {
+    url: DEFAULT_SUPABASE_URL,
+    anonKey: DEFAULT_SUPABASE_ANON_KEY.trim(),
+  };
 }
 
 export function loadSettings(): AppSettings {
