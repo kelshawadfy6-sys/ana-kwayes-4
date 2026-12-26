@@ -372,152 +372,15 @@ export default function App() {
     },
     []
   );
-
-  // Initialize Supabase connection, initial load, and Realtime subscription
-  useEffect(() => {
-    let isMounted = true;
-
-    const cleanupRealtime = async () => {
-      if (supabaseClientRef.current && realtimeChannelRef.current) {
-        try {
-          await supabaseClientRef.current.removeChannel(realtimeChannelRef.current);
-        } catch {
-          // Ignore cleanup failure
-        }
-      }
-      realtimeChannelRef.current = null;
-    };
-
-    const initConnection = async () => {
-      await cleanupRealtime();
-
-      const trimmedCode = settings.familyCode.trim().toUpperCase();
-      const hasSupabaseConfig = Boolean(settings.supabaseUrl && settings.supabaseKey);
-      if (!trimmedCode) {
-        supabaseClientRef.current = hasSupabaseConfig
-          ? createSupabaseClientSafe(settings.supabaseUrl, settings.supabaseKey)
-          : null;
-        if (isMounted) {
-          const empty = createEmptyFamilyPayload('');
-          latestPayloadRef.current = empty;
-          setFamilyPayload(empty);
-          setSyncState(hasSupabaseConfig ? 'ready' : 'local');
-          setSyncErrorDetail(null);
-        }
-        return;
-      }
-
-      const localData = loadLocalFamilyPayload(trimmedCode);
-      if (isMounted) {
-        latestPayloadRef.current = localData;
-        setFamilyPayload(localData);
-      }
-
-      if (!settings.supabaseKey || !settings.supabaseUrl) {
-        supabaseClientRef.current = null;
-        if (isMounted) {
-          setSyncState('local');
-          setSyncErrorDetail(null);
-        }
-        return;
-      }
-
-      if (isMounted) {
-        setSyncState('syncing');
-        setSyncErrorDetail(null);
-      }
-
-      const client = createSupabaseClientSafe(settings.supabaseUrl, settings.supabaseKey);
-      if (!client) {
-        supabaseClientRef.current = null;
-        if (isMounted) {
-          setSyncState('local');
-          setSyncErrorDetail('Supabase CDN client unavailable — running in local mode.');
-        }
-        return;
-      }
-
-      supabaseClientRef.current = client;
-
-      // 1. Fetch initial state for user-chosen family_code (silent hydration — no alerts on load)
-      const { payload: remotePayload, error } = await fetchFamilyStatusFromSupabase(
-        client,
-        trimmedCode
-      );
-
-      if (!isMounted) return;
-
-      if (error) {
-        setSyncState('error');
-        setSyncErrorDetail(error);
-      } else if (remotePayload) {
-        // Merge any locally saved members (created offline before connecting) without resurrecting remotely deleted ones
-        const { payload: mergedPayload, needsUpload } = mergeLocalAndRemotePayloads(
-          localData,
-          remotePayload
-        );
-        latestPayloadRef.current = mergedPayload;
-        setFamilyPayload(mergedPayload);
-        saveLocalFamilyPayload(mergedPayload);
-
-        if (needsUpload) {
-          const uploadRes = await upsertFamilyStatusToSupabase(client, mergedPayload);
-          if (!isMounted) return;
-          if (uploadRes.ok) {
-            setSyncState('connected');
-            setSyncErrorDetail(null);
-          } else {
-            setSyncState('error');
-            setSyncErrorDetail(uploadRes.error);
-          }
-        } else {
-          setSyncState('connected');
-        }
-      } else if (localData.members.length > 0 || localData.activityLog.length > 0) {
-        // Local data exists for this family_code before Supabase had a row — upload it automatically!
-        const uploadRes = await upsertFamilyStatusToSupabase(client, localData);
-        if (!isMounted) return;
-        if (uploadRes.ok) {
-          setSyncState('connected');
-          setSyncErrorDetail(null);
-        } else {
-          setSyncState('error');
-          setSyncErrorDetail(uploadRes.error);
-        }
-      } else {
-        // No remote or local data yet for this family code — stay empty until the user adds a member
-        setSyncState('connected');
-      }
-
-      // 2. Subscribe to Supabase Realtime postgres_changes
-      const channel = subscribeToFamilyStatus(
-        client,
-        trimmedCode,
-        (incomingPayload) => {
-          if (!isMounted) return;
-          handleRemotePayloadUpdate(incomingPayload);
-          setSyncState('connected');
-        },
-        (status) => {
-          if (!isMounted) return;
-          if (status === 'SUBSCRIBED') {
-            setSyncState((prev) => (prev === 'error' ? prev : 'connected'));
-          }
-        }
-      );
-
-      realtimeChannelRef.current = channel;
-    };
-
-    initConnection();
-
-    return () => {
+return () => {
       isMounted = false;
       if (supabaseClientRef.current && realtimeChannelRef.current) {
         supabaseClientRef.current.removeChannel(realtimeChannelRef.current).catch(() => {});
         realtimeChannelRef.current = null;
       }
     };
+  }, [settings, handleRemotePayloadUpdate]);
+ 
   }, [settings, handleRemotePayloadUpdate]);
 
   // Same-browser cross-tab localStorage sync (triggers alerts on remote tab updates too)
